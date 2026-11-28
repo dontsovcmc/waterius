@@ -14,7 +14,7 @@
 ## 3. Стенд целиком
 
 - [x] 3.1 `config.py`, `stand.ini.example`: `[programmer] port`, `[router] host_key`, без `[metf]`; `stand.py`, `conftest.py`, `rescue.py`, `discover.py`, `portal.py`, `reset.py` — без METF; `metf.py` удалён. Проверка: `grep -ri metf Utils/hil --include=*.py` пуст, весь `selftest/` проходит, `ruff check Utils/hil` чист
-- [ ] 3.2 D7 через `series` одной пачкой, без потока. Проверка: `pytest Utils/hil --stand -k D7` на стенде, расписка — 10 замыканий
+- [x] 3.2 D7 через `series` одной пачкой, без потока. Проверка: `pytest Utils/hil --stand -k D7` на стенде, расписка — 10 замыканий
 - [x] 3.3 Документы: `Utils/hil/README.md` (оснастка, `stand.ini`), `rules.md` и прочие `0*.md` — где METF названа нынешней оснасткой, `01_wt32-eth01.md` (прошивка `2.5.0-waterius.1`, SSH, `ntp`), `CLAUDE.md` репозитория. Проверка: в документах METF осталась только как история
 
 ## 4. Прогон на железе
