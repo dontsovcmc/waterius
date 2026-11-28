@@ -218,7 +218,7 @@ directory is passed as a single argument, `--stand-config=<path>`, not separated
 a space.
 
 One clip for flashing and testing: the stand drives the board through the
-`waterius_flasher` programmer (0.7.0+) over USB (`programmer.py`, found by VID 303a),
+`waterius_flasher` programmer (0.7.1+) over USB (`programmer.py`, found by VID 303a),
 the router console is SSH (`router.py`, host key pinned in `stand.ini`), and NTP for
 block N is the router's `ntp` command. The `/factory/waterius2` page and the stand
 never hold the programmer's port at the same time.

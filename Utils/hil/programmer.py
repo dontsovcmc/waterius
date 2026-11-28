@@ -31,8 +31,9 @@ LINES = ('rst', 'ch0', 'ch1', 'button')
 USB_VID = 0x303A
 BAUD = 115200
 REPLY_S = 2.0
-# Первая версия с `#wave`, `#hold`, `#release` (спека bench-control)
-MIN_VERSION = (0, 7, 0)
+# `#wave`, `#hold`, `#release` (спека bench-control); 0.7.1 пишет расписку частями, и фронты
+# идущей пачки не опаздывают на время её записи
+MIN_VERSION = (0, 7, 1)
 # Не больше стольких байт лога в одном ответе `#log` (waterius_flasher, core/port.h: LOG_CHUNK)
 LOG_CHUNK = 4096
 LOG_BAUD = 115200
@@ -85,6 +86,9 @@ def open_link(port: str) -> serial.Serial:
     DTR=0 при RTS=1 перезагружает ESP32-C6 (CLAUDE.md waterius_flasher), а `open()` pyserial
     снимает DTR раньше RTS. `dsrdtr=True` убирает DTR из `open()`, и DTR снимается после RTS
     (замер 28.11: иначе каждое открытие порта перезагружало программатор).
+
+    Порт - монопольно: второй читатель `#log` делил бы кольцо с прогоном, и в логе появились бы
+    дыры без признака потерь.
     """
     link = serial.Serial()
     link.port = port
@@ -92,6 +96,7 @@ def open_link(port: str) -> serial.Serial:
     link.timeout = REPLY_S
     link.rts = False
     link.dsrdtr = True
+    link.exclusive = True
     link.open()
     link.dtr = False
     time.sleep(0.3)
@@ -114,7 +119,11 @@ class Programmer:
         try:
             return cls(open_link(port), port)
         except (serial.SerialException, OSError) as err:
-            raise ProgrammerGone(f'программатор: порт {port} не открылся: {err}') from err
+            busy = 'lock' in str(err).lower() or 'busy' in str(err).lower()
+            raise ProgrammerGone(
+                f'программатор: порт {port} не открылся: {err}'
+                + ('. Порт держит другой процесс - страница /factory/waterius2, '
+                   'hil.rescue или второй прогон: закройте его' if busy else '')) from err
 
     def close(self) -> None:
         try:

@@ -51,10 +51,15 @@ class FakeApi:
 
     def __init__(self, text: str) -> None:
         self._text = text
+        self.uptimes = [100]            # время с пуска по очереди; последнее держится
 
     def log_read(self) -> tuple[str, bool]:
         text, self._text = self._text, ''
         return text, False
+
+    def info(self) -> tuple[tuple[int, int, int], int]:
+        up = self.uptimes.pop(0) if len(self.uptimes) > 1 else self.uptimes[0]
+        return (0, 7, 1), up
 
 
 SESSION_ALARM = [
@@ -348,6 +353,51 @@ def test_потеря_до_окна_окно_не_портит() -> None:
     session = watcher.wait_session(timeout=1.0, mode=ALARM_MODE)
 
     assert session is not None
+
+
+def test_перезагрузка_программатора_портит_окно() -> None:
+    """
+    Перезагрузка очищает кольцо и отпускает линии: окно с ней негодно, даже если
+    сеанс в нём собрался. Признак - время с пуска у самого программатора.
+    """
+    api = FakeApi(through_ring(SESSION_ALARM))
+    api.uptimes = [500, 3]
+    watcher = LogWatcher(api)
+
+    with pytest.raises(AssertionError, match='программатор перезагружался'):
+        watcher.wait_session(timeout=1.0)
+
+
+def test_молчание_после_нажатия_видно_сразу() -> None:
+    """
+    По кнопке устройство просыпается сразу, поэтому пустой UART - готовый
+    ответ, а не повод ждать дальше.
+    """
+    watcher = LogWatcher(FakeApi(''))
+    assert watcher.wait_start(0.3) is False
+
+
+def test_первые_строки_прекращают_ожидание() -> None:
+    watcher = LogWatcher(FakeApi(through_ring(SESSION_ALARM)))
+    assert watcher.wait_start(5.0) is True
+
+
+class ПропавшийПрограмматор(FakeApi):
+    def log_read(self) -> tuple[str, bool]:
+        from ..programmer import ProgrammerGone
+        raise ProgrammerGone('стенд: программатор /dev/fake пропал на «#log»')
+
+
+@pytest.mark.parametrize('ждать', ['wait_start', 'wait_wake'])
+def test_пропавший_программатор_не_становится_молчанием_устройства(ждать: str) -> None:
+    """
+    «Стенд не смотрел» - не «устройство молчало»: пропажа программатора кончает
+    прогон, а не превращается в приговор «Ватериус не проснулся».
+    """
+    from ..programmer import ProgrammerGone
+    watcher = LogWatcher(ПропавшийПрограмматор(''))
+    with pytest.raises(ProgrammerGone):
+        getattr(watcher, ждать)(0.3)
 
 
 def test_целый_лог_проверку_проходит() -> None:

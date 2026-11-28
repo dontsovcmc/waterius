@@ -171,14 +171,19 @@ class SshTransport:
 
         client = self._new_client()
         client.set_missing_host_key_policy(Policy())
+        # Неудачный вход оставил бы сессию открытой, а роутер пускает одну за раз
         try:
             client.connect(self._host, port=self._port, username=SSH_USER,
                            password=self._password, timeout=10.0, banner_timeout=10.0,
                            auth_timeout=10.0, allow_agent=False, look_for_keys=False)
+            client.get_transport().set_keepalive(SSH_KEEPALIVE_S)
         except paramiko.AuthenticationException as err:
+            client.close()
             raise RouterError(f'роутер {self._host}: пароль консоли не подошёл '
                               f'([router] password в stand.ini)') from err
-        client.get_transport().set_keepalive(SSH_KEEPALIVE_S)
+        except BaseException:
+            client.close()
+            raise
         self._client = client
 
     def reconnect(self, timeout: float = RECONNECT_S) -> None:
@@ -198,27 +203,39 @@ class SshTransport:
                     raise
                 time.sleep(2.0)
 
+    def _channel(self, timeout: float) -> Any:
+        if self._client is None:
+            self.reconnect()
+        transport = self._client.get_transport()
+        if transport is None or not transport.is_active():
+            raise paramiko.SSHException('соединение с роутером закрыто')
+        return transport.open_session(timeout=timeout)
+
     def run(self, line: str, timeout: float) -> str:
         """
         Команда и её вывод.
 
         Не открылся канал - команда до роутера не дошла, и повтор на поднятом заново
-        соединении безопасен. Оборвалось посреди ответа - ответ потерян, и выдать
-        обрывок значит соврать о состоянии роутера: `RouterError`.
+        соединении безопасен. Всё, что сломалось после отправки команды, - отказ без
+        повтора: роутер мог её уже выполнить, а второе `acl … deny` - это второе правило.
         """
         try:
-            _, out, err = self._client.exec_command(line, timeout=timeout)
+            chan = self._channel(timeout)
         except (OSError, EOFError, paramiko.SSHException):
             logger.warning('консоль роутера оборвалась, поднимаю заново')
             self.reconnect()
-            _, out, err = self._client.exec_command(line, timeout=timeout)
+            chan = self._channel(timeout)
         try:
-            data = out.read() + err.read()
+            chan.settimeout(timeout)
+            chan.exec_command(line)
+            data = chan.makefile('rb').read() + chan.makefile_stderr('rb').read()
         except (OSError, EOFError, paramiko.SSHException) as error:
-            self.reconnect()
+            self.close()
             raise RouterError(
-                f'консоль роутера оборвалась на середине ответа на {line!r}; связь '
-                f'восстановлена, но команду придётся повторить') from error
+                f'консоль роутера оборвалась после отправки {line!r}: команда могла '
+                f'выполниться, повторять её стенд не вправе') from error
+        finally:
+            chan.close()
         return data.decode(errors='replace')
 
     def close(self) -> None:

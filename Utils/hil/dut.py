@@ -137,7 +137,8 @@ class Dut:
     def _low(self, line: str, msec: int) -> None:
         """Прижать к земле на msec и отпустить: пачка из одного участка."""
         total_ms = self.api.wave([self._line_order(line, [msec])])
-        time.sleep(total_ms / 1000.0)
+        # Удержание кнопки - 5,1 с, кольцо лога - около 5 с плотного потока: читаем и сейчас
+        self._wait(time.monotonic() + total_ms / 1000.0)
 
     # --- кнопка ---
 

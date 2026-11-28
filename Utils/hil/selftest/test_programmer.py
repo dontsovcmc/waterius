@@ -177,21 +177,21 @@ def test_из_моста_выходит_сменой_dtr() -> None:
 def test_досмотр_старая_прошивка() -> None:
     prog, _ = board({'#info': '# waterius_flasher 0.6.3 uptime=12'})
 
-    with pytest.raises(ProgrammerTooOld, match='0.6.3.*0.7.0'):
+    with pytest.raises(ProgrammerTooOld, match='0.6.3.*0.7.1'):
         prog_mod.check(prog)
 
 
 def test_досмотр_платы_нет() -> None:
-    prog, _ = board({'#info': '# waterius_flasher 0.7.0 uptime=12', '#board': '# board: нет'})
+    prog, _ = board({'#info': '# waterius_flasher 0.7.1 uptime=12', '#board': '# board: нет'})
 
     with pytest.raises(NoBoard, match='платы на прищепке нет'):
         prog_mod.check(prog)
 
 
 def test_досмотр_всё_на_месте() -> None:
-    prog, _ = board({'#info': '# waterius_flasher 0.7.0 uptime=12', '#board': '# board: есть'})
+    prog, _ = board({'#info': '# waterius_flasher 0.7.1 uptime=12', '#board': '# board: есть'})
 
-    assert 'прошивка 0.7.0' in prog_mod.check(prog)
+    assert 'прошивка 0.7.1' in prog_mod.check(prog)
 
 
 def test_подъём_лога_начинает_с_отпущенных_линий() -> None:

@@ -14,7 +14,7 @@
 3. обход своей сети - последнее средство, когда имя не разошлось или плата
    старее.
 
-Опознаём плату её консолью на порту 2323: в домашней сети он больше ничей.
+Опознаём плату приветствием её консоли SSH на порту 2323, а не открытым портом.
 """
 
 from __future__ import annotations
@@ -35,10 +35,14 @@ CONSOLE_PORT = 2323
 
 
 def router_answers(host: str) -> bool:
-    """Точка стенда - по своей консоли: порт 2323 в домашней сети больше ничей."""
+    """
+    Точка стенда - по приветствию своей консоли SSH на порту 2323, а не по открытому порту:
+    принятый чужим устройством адрес стенд записал бы в stand.ini, а его ключ - в host_key.
+    """
     try:
-        with socket.create_connection((host, CONSOLE_PORT), timeout=PROBE_S):
-            return True
+        with socket.create_connection((host, CONSOLE_PORT), timeout=PROBE_S) as sock:
+            sock.settimeout(PROBE_S)
+            return sock.recv(64).startswith(b'SSH-2.0-')
     except OSError:
         return False
 

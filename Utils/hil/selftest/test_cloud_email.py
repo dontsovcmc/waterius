@@ -50,7 +50,7 @@ class Стенд:
     """Стенд, у которого спрашивают только требования к устройству."""
 
     mqtt = None
-    clock = None             # без роутера: сервер времени не прописывается
+    clock = None             # без роутера: сервер времени - пул по умолчанию
 
     def __init__(self, cfg: Any) -> None:
         self.cfg = cfg
@@ -149,3 +149,10 @@ def test_стенд_без_почты_тест_не_гоняет() -> None:
 def test_без_стенда_фикстура_не_спрашивает_настроек() -> None:
     """Сбор тестов без `--stand` идёт на машине, где stand.ini может не быть."""
     assert спросить(Прогон(stand=False, email='')) is None
+
+
+def test_без_роутера_сервер_времени_пул_а_не_прошлый_прогон() -> None:
+    """Адрес точки от прогона с роутером в чужой сети недоступен: требование - пул."""
+    from ..constants import DEFAULT_NTP_SERVER
+    want = Stand.requirements(Стенд(Настройки('test@waterius.ru')))
+    assert want['ntp_server'] == DEFAULT_NTP_SERVER

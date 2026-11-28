@@ -29,6 +29,7 @@ from .constants import (
     BUTTON_SESSION_WAIT_S,
     CLOUD_URL,
     CONNECT_LOG_ESP,
+    DEFAULT_NTP_SERVER,
     NAMUR,
     SESSION_TAIL_S,
     SIGNAL_NC,
@@ -773,12 +774,13 @@ class Stand:
         `ntp_errors`), поэтому в эталон его не положить и сверять при каждом
         тесте нечем: ставим один раз за прогон, а блок N возвращает своё сам.
 
-        Без роутера сервера на стенде нет: устройство берёт время из своего
-        `ntp_server`, и прогон об этом говорит.
+        Без роутера сервера на стенде нет: устройству прописывается пул по
+        умолчанию (`Stand.requirements`), а не остаётся адрес точки от прошлого
+        прогона с роутером - он в чужой сети недоступен.
         """
         if self.clock is None:
-            logger.warning('без роутера сервера времени на стенде нет: устройство '
-                           'берёт время откуда настроено, блок N пропускается')
+            logger.warning(f'без роутера сервера времени на стенде нет: устройство '
+                           f'берёт время у {DEFAULT_NTP_SERVER}, блок N пропускается')
             return
         assert self.clock.available(), (
             'на роутере стенда нет сервера времени (`ntp stat` не отвечает): нужна '
@@ -1138,9 +1140,10 @@ class Stand:
         и почту прошивка принимает под одним `if (sett.waterius_on)`
         (active_point_api.cpp, applyNonCheckBoxParameter).
         """
-        want: dict[str, Any] = {'http_on': 1, 'http_url': self.cfg.http_url}
-        if self.clock is not None:
-            want['ntp_server'] = self.ntp_server
+        want: dict[str, Any] = {
+            'http_on': 1, 'http_url': self.cfg.http_url,
+            # Без роутера - пул, а не «как осталось с прошлого прогона»
+            'ntp_server': self.ntp_server if self.clock is not None else DEFAULT_NTP_SERVER}
         if self.cfg.nocloud:
             want['waterius_on'] = 0
         else:
