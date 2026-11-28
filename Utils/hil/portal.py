@@ -265,11 +265,19 @@ def turnoff(board: AtBoard, host: str = HOST) -> None:
     board.closed_at = time.monotonic()
 
 
-def configure(board: AtBoard, ssid: str, password: str, url: str,
+def configure(board: AtBoard, ssid: str, password: str | None, url: str,
               host: str = HOST) -> None:
-    """Весь этап настройки: сеть, сервер, выход из портала."""
-    logger.info(f'портал: сеть {ssid}, сервер {url}')
-    save_wifi(board, ssid, password, host)
+    """
+    Весь этап настройки: сеть, сервер, выход из портала.
+
+    password=None - сеть не трогать: устройство уже в ней, и пароль, которого
+    стенд не знает, перезаписывать нечем.
+    """
+    if password is None:
+        logger.info(f'портал: сеть {ssid} не трогаю, сервер {url}')
+    else:
+        logger.info(f'портал: сеть {ssid}, сервер {url}')
+        save_wifi(board, ssid, password, host)
     save_server(board, url, host)
     turnoff(board, host)
 
@@ -317,7 +325,7 @@ def ap_in_air(board: AtBoard, ssid: str, timeout: float = 15.0):
     """
     Точка портала глазами AT-платы: скан по имени, не входя в неё.
 
-    Свидетель, независимый от METF: лог приезжает по сети, скан - по проводу.
+    Свидетель, независимый от лога: лог приезжает с программатора, скан - с AT-платы.
     """
     deadline = time.monotonic() + timeout
     while True:
@@ -528,7 +536,7 @@ if __name__ == '__main__':
     from .config import load
     from .dut import Dut
     from .logwatch import LogWatcher
-    from .metf import Metf
+    from .programmer import find_port
 
     parser = argparse.ArgumentParser(description='обход портала через AT-плату')
     parser.add_argument('--port', default='/dev/cu.usbserial-0001',
@@ -546,8 +554,9 @@ if __name__ == '__main__':
 
     ssid = args.ssid
     if args.press or not ssid:
-        api = Metf(cfg.metf_host)
-        dut = Dut(api, cfg.button_pin, cfg.ch0_pin, cfg.ch1_pin, cfg.reset_pin)
+        api = find_port(cfg.programmer_port)
+        api.log_begin()
+        dut = Dut(api)
         log = LogWatcher(api)
         if args.press:
             dut.init()

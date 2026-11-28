@@ -1,126 +1,157 @@
 """
-Сетевая консоль роутера: обрыв соединения - без железа.
+Консоль роутера по SSH - без железа: клиент paramiko подменён.
 
-Цена вопроса известна по прогону 20.09: консоль WT32-ETH01 закрыла сокет на
-середине многочасового набора, и дальше каждая команда падала на
-`BrokenPipeError` - ни один из оставшейся сотни тестов до прошивки не дошёл.
-Здесь проверяется, что обрыв переживается: перед отправкой консоль поднимается
-заново, а обрыв на середине ответа называется своим именем, но связь после него
-рабочая.
+Цена вопроса известна по прогону 20.09: консоль WT32-ETH01 закрыла соединение на
+середине многочасового набора, и дальше каждая команда падала - ни один из оставшейся
+сотни тестов до прошивки не дошёл. Здесь проверяется, что обрыв переживается, обрыв на
+середине ответа называется своим именем, а ключ хоста сверяется.
 """
 
 from __future__ import annotations
 
-import socket
-import threading
+from typing import Any
 
+import paramiko
 import pytest
 
-from ..router import RouterError, TcpTransport
+from ..router import RouterError, SshTransport
 
-PASSWORD = 'secret'
+KEY = 'SHA256:8doTdx+7W6nTt2WSld7oC9ZSgQTeJWRawgRl6/Ye5fY'
 
 
-class FakeConsole:
-    """
-    Консоль роутера в одном потоке: принимает соединение, съедает пароль и
-    отвечает на каждую команду эхом. Умеет рвать соединение по требованию.
-    """
+class Key:
+    def __init__(self, fingerprint: str) -> None:
+        self.fingerprint = fingerprint
 
-    def __init__(self) -> None:
-        self._srv = socket.socket()
-        self._srv.bind(('127.0.0.1', 0))
-        self._srv.listen(1)
-        self.port: int = self._srv.getsockname()[1]
-        self.lines: list[str] = []
+
+class Stream:
+    def __init__(self, data: bytes, broken: bool = False) -> None:
+        self._data = data
+        self._broken = broken
+
+    def read(self) -> bytes:
+        if self._broken:
+            raise paramiko.SSHException('channel closed')
+        return self._data
+
+
+class Router:
+    """Роутер за подменённым клиентом: ключ, пароль и поломки задаёт тест."""
+
+    def __init__(self, key: str = KEY, password: str = 'secret') -> None:
+        self.key = key
+        self.password = password
         self.connections = 0
-        self.drop_next = False          # оборвать, не ответив на команду
-        self._stop = threading.Event()
-        self._thread = threading.Thread(target=self._serve, daemon=True)
-        self._thread.start()
+        self.closed = 0
+        self.commands: list[str] = []
+        self.refuse_channel = 0         # столько раз не открыть канал
+        self.break_answer = 0           # столько раз оборвать после отправки команды
 
-    def _serve(self) -> None:
-        while not self._stop.is_set():
-            try:
-                conn, _ = self._srv.accept()
-            except OSError:
-                return
-            self.connections += 1
-            with conn:
-                self._handle(conn)
+    def client(self) -> Any:
+        router = self
 
-    def _handle(self, conn: socket.socket) -> None:
-        """Одно соединение. Выход отсюда - только конец этого соединения."""
-        conn.settimeout(0.5)
-        rest = b''
-        while not self._stop.is_set():
-            try:
-                data = conn.recv(4096)
-            except TimeoutError:
-                continue
-            except OSError:
-                return
-            if not data:
-                return
-            rest += data
-            while b'\n' in rest:
-                raw, rest = rest.split(b'\n', 1)
-                line = raw.decode().strip()
-                if line == PASSWORD:
-                    continue
-                self.lines.append(line)
-                if self.drop_next:
-                    self.drop_next = False
-                    conn.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER,
-                                    b'\x01\x00\x00\x00\x00\x00\x00\x00')
-                    return          # RST вместо ответа
-                try:
-                    conn.sendall(f'{line}\r\nesp32> '.encode())
-                except OSError:
-                    return
+        class Channel:
+            def __init__(self) -> None:
+                self.line = ''
+                self.broken = False
 
-    def close_client(self) -> None:
-        """Закрыть текущее соединение, оставив сервер на приёме."""
-        self.drop_next = True
+            def settimeout(self, timeout: float) -> None:
+                pass
 
-    def stop(self) -> None:
-        self._stop.set()
-        self._srv.close()
+            def exec_command(self, line: str) -> None:
+                router.commands.append(line)
+                self.line = line
+                if router.break_answer:
+                    router.break_answer -= 1
+                    self.broken = True
 
+            def makefile(self, mode: str) -> Stream:
+                return Stream(f'ответ на {self.line}\n'.encode(), broken=self.broken)
 
-@pytest.fixture
-def console() -> FakeConsole:
-    fake = FakeConsole()
-    yield fake
-    fake.stop()
+            def makefile_stderr(self, mode: str) -> Stream:
+                return Stream(b'')
 
+            def close(self) -> None:
+                pass
 
-def test_команда_после_обрыва_уходит_на_поднятой_заново_консоли(
-        console: FakeConsole) -> None:
-    transport = TcpTransport('127.0.0.1', PASSWORD, port=console.port)
+        class Transport:
+            def set_keepalive(self, interval: int) -> None:
+                pass
 
-    console.close_client()
-    # Обрыв замечает не запись в закрытый сокет, а чтение ответа: оба шага
-    # обязаны стоять внутри, и одним выражением их не сделать
-    with pytest.raises(RouterError):    # noqa: PT012
-        transport.write_line('show status')
-        transport.read_idle(1.0, 0.2)
+            def is_active(self) -> bool:
+                return True
 
-    # Связь восстановлена: следующая команда доходит и получает ответ.
-    transport.drain()
-    transport.write_line('show config')
-    assert 'show config' in transport.read_idle(2.0, 0.2)
-    assert console.connections >= 2, 'консоль не поднималась заново'
-    transport.close()
+            def open_session(self, timeout: float) -> Channel:
+                if router.refuse_channel:
+                    router.refuse_channel -= 1
+                    raise paramiko.SSHException('unable to open channel')
+                return Channel()
+
+        class Client:
+            def set_missing_host_key_policy(self, policy: Any) -> None:
+                self.policy = policy
+
+            def connect(self, host: str, **kwargs: Any) -> None:
+                self.policy.missing_host_key(self, host, Key(router.key))
+                if kwargs['password'] != router.password:
+                    raise paramiko.AuthenticationException('denied')
+                router.connections += 1
+
+            def get_transport(self) -> Transport:
+                return Transport()
+
+            def close(self) -> None:
+                router.closed += 1
+
+        return Client()
 
 
-def test_обрыв_на_середине_ответа_назван_своим_именем(
-        console: FakeConsole) -> None:
-    transport = TcpTransport('127.0.0.1', PASSWORD, port=console.port)
+def ssh(router: Router, host_key: str = KEY, pinned: list[str] | None = None) -> SshTransport:
+    return SshTransport('192.168.1.240', 'secret', host_key,
+                        pin_key=None if pinned is None else pinned.append,
+                        client=router.client)
 
-    console.close_client()
-    with pytest.raises(RouterError, match='оборвалась'):    # noqa: PT012
-        transport.write_line('show acl')
-        transport.read_idle(1.0, 0.2)
 
-    transport.close()
+def test_команда_после_обрыва_уходит_на_поднятой_заново_консоли() -> None:
+    router = Router()
+    transport = ssh(router)
+    router.refuse_channel = 1
+
+    assert transport.run('show config', 4.0) == 'ответ на show config\n'
+    assert router.connections == 2, 'консоль не поднималась заново'
+    assert router.commands == ['show config'], 'команда ушла дважды'
+
+
+def test_обрыв_после_отправки_команду_не_повторяет() -> None:
+    """Роутер мог выполнить команду: второе `acl … deny` - это второе правило."""
+    router = Router()
+    transport = ssh(router)
+    router.break_answer = 1
+
+    with pytest.raises(RouterError, match='повторять её стенд не вправе'):
+        transport.run('acl to_ap TCP 192.168.4.100 * any 80 deny', 4.0)
+    assert router.commands == ['acl to_ap TCP 192.168.4.100 * any 80 deny']
+    assert transport.run('show acl', 4.0) == 'ответ на show acl\n'
+    assert router.connections == 2, 'после обрыва консоль поднимается заново'
+
+
+def test_первый_вход_записывает_ключ() -> None:
+    pinned: list[str] = []
+
+    transport = ssh(Router(), host_key='', pinned=pinned)
+
+    assert pinned == [KEY]
+    assert transport.host_key == KEY
+
+
+def test_чужой_ключ_останавливает_подъём() -> None:
+    with pytest.raises(RouterError, match='ключ хоста SHA256:чужой.*записан SHA256:8doT'):
+        ssh(Router(key='SHA256:чужой'))
+
+
+def test_неверный_пароль_не_ждёт_минуту_и_закрывает_сессию() -> None:
+    """Роутер пускает одну сессию: брошенная после отказа заняла бы её."""
+    router = Router()
+    with pytest.raises(RouterError, match='пароль консоли не подошёл'):
+        SshTransport('192.168.1.240', 'не тот', KEY, client=router.client)
+    assert router.closed == 1
