@@ -666,6 +666,7 @@ class Stand:
         config = self.device_config
         assert config, ('устройство не напечатало свои настройки: '
                         'нечего сверять, проверьте лог и уровень логирования')
+        в_сети = config.get('wifi_ssid') == want_ssid and bool(self.joined)
         настроено = (config.get('wifi_ssid') == want_ssid
                      and config.get('http_on') == '1'
                      and config.get('http_host') == want_url)
@@ -691,12 +692,15 @@ class Stand:
                if настроено else
                f'Либо настройте Ватериус вручную на сеть {want_ssid} и сервер '
                f'{want_url}'))
-        assert self.cfg.dut_password, (
+        # Устройство уже в сети стенда - меняем только сервер: пароль из stand.ini
+        # мог разойтись с паролем точки, и перезапись унесла бы рабочую сеть
+        keep_wifi = в_сети and not force
+        assert keep_wifi or self.cfg.dut_password, (
             'пароль сети устройства в stand.ini ([router] ap_password, а без '
             'роутера [wifi] password): у точки его не прочитать - show config '
             'печатает звёздочки')
 
-        self._setup_via_portal(want_ssid, want_url)
+        self._setup_via_portal(want_ssid, want_url, keep_wifi=keep_wifi)
 
         # Первым в логе лежит сеанс самого портала, и настройки он напечатал до
         # сохранения. Сеанс после «Завершить» attiny помечает MANUAL_TRANSMIT
@@ -718,7 +722,7 @@ class Stand:
         logger.info(f'устройство переведено в сеть стенда: {want_ssid} -> {want_url}')
         return True
 
-    def _setup_via_portal(self, ssid: str, url: str) -> None:
+    def _setup_via_portal(self, ssid: str, url: str, keep_wifi: bool = False) -> None:
         """Режим настройки, форма портала через AT-плату, выход из режима."""
         from . import portal
         from .atboard import AtBoard
@@ -737,7 +741,7 @@ class Stand:
         board = AtBoard(self.cfg.atboard_port)
         try:
             logger.info(f'AT-плата в сети портала {ap}: {board.join(ap)}')
-            portal.configure(board, ssid, self.cfg.dut_password, url)
+            portal.configure(board, ssid, None if keep_wifi else self.cfg.dut_password, url)
         finally:
             board.close()
 

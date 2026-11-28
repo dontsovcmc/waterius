@@ -265,11 +265,19 @@ def turnoff(board: AtBoard, host: str = HOST) -> None:
     board.closed_at = time.monotonic()
 
 
-def configure(board: AtBoard, ssid: str, password: str, url: str,
+def configure(board: AtBoard, ssid: str, password: str | None, url: str,
               host: str = HOST) -> None:
-    """Весь этап настройки: сеть, сервер, выход из портала."""
-    logger.info(f'портал: сеть {ssid}, сервер {url}')
-    save_wifi(board, ssid, password, host)
+    """
+    Весь этап настройки: сеть, сервер, выход из портала.
+
+    password=None - сеть не трогать: устройство уже в ней, и пароль, которого
+    стенд не знает, перезаписывать нечем.
+    """
+    if password is None:
+        logger.info(f'портал: сеть {ssid} не трогаю, сервер {url}')
+    else:
+        logger.info(f'портал: сеть {ssid}, сервер {url}')
+        save_wifi(board, ssid, password, host)
     save_server(board, url, host)
     turnoff(board, host)
 
