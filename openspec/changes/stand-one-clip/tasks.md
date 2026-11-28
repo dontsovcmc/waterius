@@ -9,7 +9,7 @@
 ## 2. Роутер и время
 
 - [x] 2.1 `router.py`: `Transport.run`, `SshTransport` (paramiko, одно соединение, переподключение при отказе канала, сверка `host_key` с записью при пустом поле), `restart` с переподключением, `connect()`. `requirements.txt`: `paramiko`, без `metf_python_client` и `requests`. Проверка: `selftest/test_router.py`, `test_router_guards.py` проходят; на плате — `python -m hil.router … raw "show config"` по SSH
-- [ ] 2.2 `clock.py`: `RouterClock` на `ntp …` консоли; `Stand.clock` из роутера или `None`; `ensure_clock`/`arm_clock`/`requirements()` с адресом точки из `show config`; без роутера блок N пропускается с причиной. Проверка: самотест `RouterClock` на поддельной консоли; `pytest Utils/hil --stand -k "N1 or N2"` на стенде
+- [x] 2.2 `clock.py`: `RouterClock` на `ntp …` консоли; `Stand.clock` из роутера или `None`; `ensure_clock`/`arm_clock`/`requirements()` с адресом точки из `show config`; без роутера блок N пропускается с причиной. Проверка: самотест `RouterClock` на поддельной консоли; `pytest Utils/hil --stand -k "N1 or N2"` на стенде
 
 ## 3. Стенд целиком
 
