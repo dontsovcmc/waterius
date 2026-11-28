@@ -32,8 +32,8 @@ USB_VID = 0x303A
 BAUD = 115200
 REPLY_S = 2.0
 # `#wave`, `#hold`, `#release` (спека bench-control); 0.7.1 пишет расписку частями, и фронты
-# идущей пачки не опаздывают на время её записи
-MIN_VERSION = (0, 7, 1)
+# идущей пачки не опаздывают на время её записи; 0.7.2 не теряет конец ответа, если хост замешкался
+MIN_VERSION = (0, 7, 2)
 # Не больше стольких байт лога в одном ответе `#log` (waterius_flasher, core/port.h: LOG_CHUNK)
 LOG_CHUNK = 4096
 LOG_BAUD = 115200
@@ -291,11 +291,36 @@ class Programmer:
                 except (serial.SerialException, OSError) as err:
                     raise self._gone('пропал посреди лога', err) from err
                 if len(data) != n:
-                    raise self._gone(f'отдал {len(data)} байт лога из обещанных {n}')
+                    # Оборванный ответ - потеря лога, а не пропажа программатора: окно
+                    # наблюдения негодно, а прогон идёт дальше, если он отвечает на `#info`
+                    logger.warning(f'программатор отдал {len(data)} байт лога из обещанных {n}: '
+                                   f'ответ оборвался, часть лога потеряна')
+                    self._resync()
+                    self._decoder.reset()
+                    return self._decoder.decode(b''.join(chunks)), True
                 chunks.append(data)
                 if n < LOG_CHUNK:
                     break
         return self._decoder.decode(b''.join(chunks)), lost
+
+    def _resync(self) -> None:
+        """
+        Снова совпасть с потоком ответов после оборванного: хвост прежнего ответа мог ещё
+        ехать и был бы прочитан как заголовок следующего. Ждём тишины, выбрасываем, и
+        программатор должен ответить на `#info`.
+        """
+        try:
+            time.sleep(0.5)
+            self._link.reset_input_buffer()
+            self._send('#info')
+            deadline = time.monotonic() + REPLY_S
+            while time.monotonic() < deadline:
+                raw = self._link.readline()
+                if RE_INFO.match(raw.decode(errors='replace')):
+                    return
+        except (serial.SerialException, OSError) as err:
+            raise self._gone('пропал после оборванного ответа', err) from err
+        raise self._gone('после оборванного ответа не ответил на «#info»')
 
 
 def find_port(written: str = '') -> Programmer:
