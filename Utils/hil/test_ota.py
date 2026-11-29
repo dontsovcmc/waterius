@@ -15,6 +15,12 @@
 Отказы проверяются без риска для флеша: битый адрес прошивка отвергает до
 записи, а просевшее питание - до загрузки.
 
+Напряжение перед обновлением прошивка меряет сама и умножает на калибровку
+`voltage_cal` (`voltage.cpp`). Стенд питает Ватериус от прищепки программатора,
+около 3,28 В - ниже порога обновления (`OTA_MIN_VOLTAGE_MV`). Поэтому калибровку
+задают тесты: тем, что обновляются, - с запасом над порогом, отказу по
+батарейкам - с запасом под ним. Сама проверка порогов - на хосте (`core/power`).
+
 Обновление есть только у Ватериуса-2 (`main.cpp`, WATERIUS_MODEL_2).
 """
 
@@ -37,6 +43,12 @@ from .constants import (
 )
 
 pytestmark = [pytest.mark.stand]
+
+# 3,28 В от прищепки x 1,2 = 3,94 В - над порогом и под «питанием от USB» (4,6 В);
+# от 5 В выйдет «USB», и проверка батареек пропускается - обновление идёт так же
+OTA_VOLTAGE_CAL = 120
+# x 0,6 - под порогом при любом питании стенда вплоть до 5 В
+LOW_BATTERY_VOLTAGE_CAL = 60
 
 BUILD = REPO_ROOT / 'ESP8266' / '.pio' / 'build' / 'waterius_2'
 
@@ -82,6 +94,7 @@ def request_ota(stand: Any, ota: dict[str, Any]) -> None:
 
 
 @pytest.mark.slow
+@pytest.mark.needs(voltage_cal=OTA_VOLTAGE_CAL)
 def test_J1_ota_updates_both_images(stand: Any, cfg: Any,
                                     images: dict[str, Any]) -> None:
     """
@@ -122,6 +135,7 @@ def test_J1_ota_updates_both_images(stand: Any, cfg: Any,
     logger.info('образы вернули устройству ту же версию, что была')
 
 
+@pytest.mark.needs(voltage_cal=OTA_VOLTAGE_CAL)
 def test_J4_bad_url_is_reported(stand: Any, cfg: Any) -> None:
     """
     Битый адрес образа: обновление не состоялось, ошибка уезжает в посылке и
@@ -153,6 +167,7 @@ def test_J4_bad_url_is_reported(stand: Any, cfg: Any) -> None:
 
 
 @pytest.mark.slow
+@pytest.mark.needs(voltage_cal=LOW_BATTERY_VOLTAGE_CAL)
 def test_J3_low_battery_refuses(stand: Any, cfg: Any) -> None:
     """
     На просевших батарейках обновление не начинается: прерванная запись флеша
@@ -164,7 +179,8 @@ def test_J3_low_battery_refuses(stand: Any, cfg: Any) -> None:
     измерения, и на питании от USB они расходятся заметно.
 
     Адрес образа заведомо битый: до записи флеша дело не дойдёт ни при каком
-    исходе проверки питания.
+    исходе проверки питания. Просевшие батарейки изображает калибровка
+    (`LOW_BATTERY_VOLTAGE_CAL`): питание стенда она делает ниже порога всегда.
     """
     stand.receiver.start_tls(cfg.receiver_tls_port)
     ota = {'firmware': {'url': cfg.https_file('/ota/no-such-image.bin'),
@@ -178,8 +194,9 @@ def test_J3_low_battery_refuses(stand: Any, cfg: Any) -> None:
         stand.log.poll()
         measured = next((line.split('OTA:')[-1].strip() for line in stand.log.lines
                          if 'OTA: voltage' in line or 'OTA: USB power' in line), '?')
-        pytest.skip(f'прошивка намерила {measured} - отказ по батарейкам так не '
-                    'воспроизвести, см. 04_not-tested.md')
+        raise AssertionError(
+            f'при voltage_cal={LOW_BATTERY_VOLTAGE_CAL} прошивка намерила {measured} и '
+            f'не отказала: калибровка не применилась к напряжению перед обновлением')
 
     stand.reset_observers()
     stand.dut.press_button()
@@ -189,6 +206,7 @@ def test_J3_low_battery_refuses(stand: Any, cfg: Any) -> None:
 
 
 @pytest.mark.slow
+@pytest.mark.needs(voltage_cal=OTA_VOLTAGE_CAL)
 def test_J6_md5_mismatch_is_refused(stand: Any, cfg: Any,
                                     images: dict[str, Any]) -> None:
     """
