@@ -133,6 +133,33 @@ def test_буква_на_стыке_кусков_не_бьётся() -> None:
     assert text.endswith('я\n')
 
 
+def test_оборванный_лог_это_потеря_а_не_конец_прогона() -> None:
+    """
+    Ответ `#log` оборвался, а программатор жив: окно негодно (потеря), прогон идёт
+    дальше. Хвост оборванного ответа выбрасывается до следующей команды.
+    """
+    def answer(line: str) -> bytes:
+        if line == '#log':
+            return b'# log: 1090 0\n' + b'x' * 320
+        return b'# waterius_flasher 0.7.2 uptime=99\n'
+
+    prog = Programmer(FakeLink(answer), '/dev/fake')
+
+    text, lost = prog.log_read()
+
+    assert lost and text == ''
+
+
+def test_оборванный_лог_без_ответа_на_info_это_пропажа() -> None:
+    def answer(line: str) -> bytes:
+        return b'# log: 1090 0\n' + b'x' * 320 if line == '#log' else b''
+
+    prog = Programmer(FakeLink(answer), '/dev/fake')
+
+    with pytest.raises(ProgrammerGone, match='не ответил на «#info»'):
+        prog.log_read()
+
+
 def test_молчание_программатора_останавливает_прогон() -> None:
     prog, _ = board({})
 
@@ -177,21 +204,21 @@ def test_из_моста_выходит_сменой_dtr() -> None:
 def test_досмотр_старая_прошивка() -> None:
     prog, _ = board({'#info': '# waterius_flasher 0.6.3 uptime=12'})
 
-    with pytest.raises(ProgrammerTooOld, match='0.6.3.*0.7.1'):
+    with pytest.raises(ProgrammerTooOld, match='0.6.3.*0.7.2'):
         prog_mod.check(prog)
 
 
 def test_досмотр_платы_нет() -> None:
-    prog, _ = board({'#info': '# waterius_flasher 0.7.1 uptime=12', '#board': '# board: нет'})
+    prog, _ = board({'#info': '# waterius_flasher 0.7.2 uptime=12', '#board': '# board: нет'})
 
     with pytest.raises(NoBoard, match='платы на прищепке нет'):
         prog_mod.check(prog)
 
 
 def test_досмотр_всё_на_месте() -> None:
-    prog, _ = board({'#info': '# waterius_flasher 0.7.1 uptime=12', '#board': '# board: есть'})
+    prog, _ = board({'#info': '# waterius_flasher 0.7.2 uptime=12', '#board': '# board: есть'})
 
-    assert 'прошивка 0.7.1' in prog_mod.check(prog)
+    assert 'прошивка 0.7.2' in prog_mod.check(prog)
 
 
 def test_подъём_лога_начинает_с_отпущенных_линий() -> None:
