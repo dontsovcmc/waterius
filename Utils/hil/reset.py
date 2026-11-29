@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -29,6 +30,18 @@ if TYPE_CHECKING:                 # Stand тянет pyserial и paho-mqtt,
     from .atboard import AtBoard  # а сбор тестов должен работать без них
     from .logwatch import Session
     from .stand import Stand
+
+
+# init_config печатает зашитую почту только в сборке с WATERIUS_EMAIL - заводской
+# (`config.cpp`); в обычной строки нет, и почта после сброса пустая
+RE_FACTORY_EMAIL = re.compile(r'default waterius email=(\S*)')
+
+
+def factory_email(boot: str) -> str:
+    """Почта, которую сборка на плате ставит при сбросе: из её же лога; пусто - не ставит."""
+    m = RE_FACTORY_EMAIL.search(boot)
+    return m.group(1) if m else ''
+
 
 # Сколько ждать точку портала после сброса. Замеры 28.09: от ответа на
 # `/api/reset` до строки о подъёме точки проходило 5, 6 и 7 секунд.
