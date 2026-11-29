@@ -26,7 +26,7 @@ host = 192.168.100.20
 
 [dut]
 mac = 24:4C:AB:68:2E:BA
-email = test@waterius.ru
+email = stand@example.com
 
 [receiver]
 host = 192.168.100.18
@@ -70,7 +70,7 @@ class Прогон:
     """Запрос фикстуры: ключи командной строки и stand.ini."""
 
     def __init__(self, nocloud: bool = False, stand: bool = True,
-                 email: str = 'test@waterius.ru') -> None:
+                 email: str = 'stand@example.com') -> None:
         self.config = self
         self._keys = {'--nocloud': nocloud, '--stand': stand}
         self._cfg = Настройки(email)
@@ -88,19 +88,19 @@ class Прогон:
 
 
 def test_почта_читается_из_файла(файл: Path) -> None:
-    assert stand_config.load(файл).dut_email == 'test@waterius.ru'
+    assert stand_config.load(файл).dut_email == 'stand@example.com'
 
 
 def test_без_строки_почты_остаётся_пусто(файл: Path) -> None:
-    файл.write_text(СТЕНД.replace('email = test@waterius.ru\n', ''),
+    файл.write_text(СТЕНД.replace('email = stand@example.com\n', ''),
                     encoding='utf-8')
     assert stand_config.load(файл).dut_email == ''
 
 
 def test_почта_попадает_в_общие_требования() -> None:
     """Иначе её вернул бы только заводской сброс, а пустую - никто."""
-    want = Stand.requirements(Стенд(Настройки('test@waterius.ru')))
-    assert want['waterius_email'] == 'test@waterius.ru'
+    want = Stand.requirements(Стенд(Настройки('stand@example.com')))
+    assert want['waterius_email'] == 'stand@example.com'
     # Выключенный получатель почту не принимает, а параметры применяются по
     # порядку ключей ответа
     имена = list(want)
@@ -125,7 +125,7 @@ def test_облако_включено_и_смотрит_на_заводской
 
 def test_прогон_без_облака_выключает_его_тумблер() -> None:
     """Свой сервер - отдельный получатель, и его `--nocloud` не касается."""
-    want = Stand.requirements(Стенд(Настройки('test@waterius.ru', nocloud=True)))
+    want = Stand.requirements(Стенд(Настройки('stand@example.com', nocloud=True)))
     assert want['waterius_on'] == 0 and want['http_on'] == 1
     # Выключенный получатель адрес и почту не принимает
     assert 'waterius_host' not in want and 'waterius_email' not in want
@@ -154,5 +154,5 @@ def test_без_стенда_фикстура_не_спрашивает_наст
 def test_без_роутера_сервер_времени_пул_а_не_прошлый_прогон() -> None:
     """Адрес точки от прогона с роутером в чужой сети недоступен: требование - пул."""
     from ..constants import DEFAULT_NTP_SERVER
-    want = Stand.requirements(Стенд(Настройки('test@waterius.ru')))
+    want = Stand.requirements(Стенд(Настройки('stand@example.com')))
     assert want['ntp_server'] == DEFAULT_NTP_SERVER
