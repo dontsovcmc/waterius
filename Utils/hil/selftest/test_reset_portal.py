@@ -224,3 +224,14 @@ def test_пустой_эфир_не_повод_лезть_в_точку(
 
     assert not вернули and 'в эфире нет' in улика
     assert board.вошла is None and board.пути == []
+
+
+def test_почта_заводской_сборки_берётся_из_лога_сброса() -> None:
+    """Заводская сборка печатает зашитую почту в init_config - её R2 и ждёт после сброса."""
+    boot = ('00:00:301-040/00%  INFO  : default waterius email=stand@example.com\n'
+            '00:00:305-040/00%  INFO  : Generate waterius key\n')
+    assert reset_mod.factory_email(boot) == 'stand@example.com'
+
+
+def test_обычная_сборка_почты_не_ставит() -> None:
+    assert reset_mod.factory_email('00:00:305-040/00%  INFO  : Generate waterius key\n') == ''
