@@ -31,6 +31,7 @@ from .constants import (
     HEAT_UNITS,
     INPUT_OFF,
     LEAKAGE,
+    NAMUR,
     PLANNED_PERIOD_MIN,
     PLANNED_WAIT_S,
     SIGNAL_NC,
@@ -813,14 +814,20 @@ def test_I18_changed_input_type_removes_stale_entities(stand: Stand) -> None:
 def test_I25_signal_input_is_not_a_water_sensor(stand: Stand) -> None:
     """Разрыв шлейфа - не вода: у сигнализации своя сущность и свой вариант типа входа."""
     stand.dut.wet(channel=0, closed=True)        # спокойное состояние - замкнуто
-    stand.setup(channel=0, ctype=SIGNAL_NC)
+    try:
+        stand.setup(channel=0, ctype=SIGNAL_NC)
 
-    entities = discovery_entities(stand)
-    entity = entities.get(('binary_sensor', 'alarm_wet0'))
-    assert entity is not None, sorted(entities)
-    assert entity['name'].endswith('Alarm: signal'), entity
-    assert entity['dev_cla'] == 'problem', entity
-    assert 'SIGNAL_NC' in entities[('select', 'ctype0')]['options']
+        entities = discovery_entities(stand)
+        entity = entities.get(('binary_sensor', 'alarm_wet0'))
+        assert entity is not None, sorted(entities)
+        assert entity['name'].endswith('Alarm: signal'), entity
+        assert entity['dev_cla'] == 'problem', entity
+        assert 'SIGNAL_NC' in entities[('select', 'ctype0')]['options']
+    finally:
+        # Сперва тип, потом линия: отпущенный вход SIGNAL_NC - разрыв шлейфа, и тревога
+        # досталась бы следующему тесту
+        stand.setup(channel=0, ctype=NAMUR)
+        stand.dut.wet(channel=0, closed=False)
 
 
 # Пороги тревог первых сборок dev 2.0.47 - их заменили av/ar/ah
