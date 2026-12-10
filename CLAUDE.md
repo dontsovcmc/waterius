@@ -15,9 +15,9 @@ The device runs on 3 AA batteries for 2-4 years. The project documentation and c
 
 The build system is PlatformIO. The binary is at `~/.platformio/penv/bin/pio`.
 
-**ESP8266 firmware** (default env: `waterius_2`):
+**ESP8266 firmware** (default env: `esp01_1m`):
 ```bash
-~/.platformio/penv/bin/pio run -d ESP8266                    # build default (waterius_2 / NodeMCU)
+~/.platformio/penv/bin/pio run -d ESP8266                    # build default (esp01_1m / Classic)
 ~/.platformio/penv/bin/pio run -d ESP8266 -e esp01_1m        # build for Classic Waterius (ESP-01)
 ~/.platformio/penv/bin/pio run -d ESP8266 -t upload          # flash firmware
 ~/.platformio/penv/bin/pio run -d ESP8266 -t uploadfs        # flash LittleFS filesystem
@@ -39,7 +39,7 @@ ESP8266/scripts/run_tests.sh native_2 -f test_ota  # one env, one suite
 
 The Attiny85 project has its own host env for the pure modules under
 `Attiny85/src/` that avoid `Arduino.h` and the registers (currently
-`electronic.h` — the pulse-counting rules):
+`electronic.h`, `alarm.h`, `wet.h` — the pulse-counting, alarm and leak-sensor rules):
 ```bash
 Attiny85/scripts/run_tests.sh                          # all suites
 Attiny85/scripts/run_tests.sh native -f test_electronic
@@ -116,13 +116,13 @@ so a build without `-e` silently produces the Classic image.
 
 ### Key Data Structures
 - `Header` struct in `Attiny85/src/Setup.h`: I2C data exchange format (24 bytes)
-- `Settings` struct in `ESP8266/src/setup.h`: EEPROM configuration (960 bytes, compile-time asserted)
+- `Settings` struct in `ESP8266/src/core/types.h`: EEPROM configuration (960 bytes, compile-time asserted)
 - **AttinyData** — Impulse counts, ADC levels, counter types, version, CRC
 - **CalculatedData** — Computed meter readings, deltas
 
 ### Hardware Models
-- `WATERIUS_MODEL=0` (MODEL_CLASSIC): Original Waterius with ESP-01
-- `WATERIUS_MODEL=2` (MODEL_2): Waterius-2 with ESP-12F and LED indicators
+- `WATERIUS_MODEL=0` (`WATERIUS_MODEL_1`): Original Waterius with ESP-01
+- `WATERIUS_MODEL=2` (`WATERIUS_MODEL_2`): Waterius-2 with ESP-12F and LED indicators
 
 ### ESP8266 Source Structure
 - `core/` — pure business logic, no Arduino: compiled into both the firmware and
@@ -198,11 +198,11 @@ worse copy that nobody can find afterwards and that dies with the sandbox.
 
 ```bash
 python3 -m pytest Utils/hil --stand                    # лог сам, в logs/
-python3 -m pytest Utils/hil --stand -m "not slow"      # ~140 тестов, около часа
+python3 -m pytest Utils/hil --stand -m "not slow"      # ~115 тестов, около часа
 python3 -m pytest Utils/hil --stand --norouter         # без платы WT32-ETH01
 python3 -m pytest Utils/hil --stand --nocloud          # без cloud.waterius.ru: его тумблер выключен
 python3 -m pytest Utils/hil --stand --reverse          # задом наперёд: ловит зависимость по порядку
-python3 -m hil.rescue                                  # вылечить стенд после упавшего прогона
+cd Utils && python3 -m hil.rescue                       # вылечить стенд после упавшего прогона
 tail -f logs/$(ls -t logs | head -1)                   # следить за идущим прогоном
 ```
 

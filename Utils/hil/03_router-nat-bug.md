@@ -168,11 +168,11 @@ NAPT on every AP start»). В ETH-сборке такого обработчик
 ## Как воспроизвести
 
 ```bash
-# точка доступа стенда исправна, клиент (AT-плата) в её сети
-python3 Utils/hil/router.py --host <ip> --password <пароль> ap off
-python3 Utils/hil/router.py --host <ip> --password <пароль> ap on
+# точка доступа стенда исправна, клиент (AT-плата) в её сети; из Utils/, адрес и пароль — из stand.ini
+python3 -m hil.router ap off
+python3 -m hil.router ap on
 # с клиента: AT+PING="8.8.8.8"  ->  ERROR
-python3 Utils/hil/router.py --host <ip> --password <пароль> restart
+python3 -m hil.router restart
 # с клиента через ~8 секунд: AT+PING="8.8.8.8"  ->  OK
 ```
 

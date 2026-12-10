@@ -29,6 +29,7 @@ PubSubClient v2.8.0 не поддерживает QoS для `publish()`/`beginP
 ```
 connect_and_subscribe_mqtt()  → sync, блокирующий
 send_mqtt()                   → sync, блокирующий
+disconnect_mqtt()
 wifi_shutdown()
 deepSleep()
 ```
@@ -102,7 +103,7 @@ Discovery публикуется с QoS 0 — трекинг не нужен.
 
 ## 4. Приём retained-команд от HA
 
-Текущий `mqtt_callback` синхронно вызывает `publish()` внутри себя. В async-модели callback должен только буферизовать:
+Текущий `mqtt_callback` синхронно вызывает `publish()` внутри себя (стирает retained-команду `ota/set`). В async-модели callback должен только буферизовать:
 
 ```cpp
 // callback — только копируем данные
@@ -167,13 +168,10 @@ send_mqtt():
 - Проект использует оригинальный `me-no-dev/ESPAsyncTCP@1.2.2`: его тянет форк веб-сервера `waterius/ESPAsyncWebServer#20230926`. При переходе веб-сервера на ESP32Async придётся сверить заголовки с AsyncMqttClient (marvinroger).
 
 ### Streaming API нет
-- AsyncMqttClient не имеет `beginPublish/write/endPublish`. Только `publish(topic, qos, retain, payload, len)`. Текущие `publish_big` / `publish_chunked` не нужны — AsyncMqttClient сам буферизует.
+- AsyncMqttClient не имеет `beginPublish/write/endPublish`. Только `publish(topic, qos, retain, payload, len)`. Текущий `publish()` пишет потоком (`beginPublish`/`print`/`endPublish`, `ha/publish.cpp`) — при миграции его заменит один вызов `publish()`, AsyncMqttClient сам буферизует.
 
 ### cleanSession и QoS 2
 - С `cleanSession=true` (обязательно для wake-sleep) брокер не хранит состояние между соединениями. Если ESP уснёт до PUBCOMP — транзакция не завершится. Mosquitto доставит сообщение уже после PUBREC, что фактически = QoS 1.
-
-### Баг в текущем коде
-- `subscribe.cpp:289` — `mqtt_connect()` возвращает `true` после всех неудачных попыток. При миграции баг устраняется автоматически.
 
 ---
 
@@ -183,7 +181,7 @@ send_mqtt():
 |---|---|
 | `platformio.ini` | +async-mqtt-client, -PubSubClient |
 | `senders/sender_mqtt.h` | **Полная перепись**: MqttState, sync-обёртки, callback-и |
-| `ha/publish.h` + `.cpp` | **Перепись**: три режима → один `publish()` с QoS |
+| `ha/publish.h` + `.cpp` | **Перепись**: `publish()` и `clear_retained()` с QoS |
 | `ha/subscribe.h` + `.cpp` | **Существенная перепись**: mqtt_connect/subscribe удаляются, callback буферизуется |
 | `ha/publish_data.h` + `.cpp` | Смена сигнатур: `PubSubClient&` → `AsyncMqttClient&`, добавление QoS |
 | `ha/publish_discovery.h` + `.cpp` | Смена сигнатур (механическая замена) |
