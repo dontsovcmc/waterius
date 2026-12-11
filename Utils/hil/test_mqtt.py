@@ -391,6 +391,7 @@ def test_I1b_discovery_json_is_valid(stand: Stand) -> None:
     assert topics, (f'автодискавери не опубликовано{session.mqtt_note}\n'
                    f'{stand.mqtt.note()}')
 
+    models = set()
     for topic in topics:
         message = stand.mqtt.last(topic)
         assert message is not None
@@ -399,6 +400,7 @@ def test_I1b_discovery_json_is_valid(stand: Stand) -> None:
         except ValueError as error:
             raise AssertionError(
                 f'{topic}: не JSON ({error}): {message.payload}') from error
+        models.add(entity.get('device', {}).get('model', ''))
         # Кнопка состояния не имеет, она шлёт команду: у неё обязателен cmd_t
         # (selftest/test_hatemplates.py, test_button_has_no_state)
         component = topic.split('/')[1]
@@ -407,6 +409,13 @@ def test_I1b_discovery_json_is_valid(stand: Stand) -> None:
         else:
             assert entity.get('stat_t'), f'{topic}: нет топика состояния'
         assert entity.get('uniq_id'), f'{topic}: нет уникального идентификатора'
+
+    # Модель кладёт в карточку только сущность resets (`ha/publish_discovery.cpp`),
+    # у остальных она пустая. Имя берётся из таблицы по номеру от attiny: номер за
+    # её концом давал мусор вместо модели, и проверка JSON его не видела
+    models.discard('')
+    assert models <= {'Classic', '4C2W', 'Waterius-2'} and models, (
+        f'модель в карточке устройства: {models or "нет"}')
 
 
 def missing(name: str, session: Any, topics: list[str], watch: Any) -> str:
