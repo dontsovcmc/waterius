@@ -1,5 +1,5 @@
 """
-Клиент программатора без железа: порт подменён, ответы — дословно как у прошивки 0.7.0
+Клиент программатора без железа: порт подменён, ответы — дословно как у прошивки 0.8.9
 (waterius_flasher, core/port.cpp).
 """
 
@@ -15,6 +15,7 @@ from ..programmer import (
     LOG_CHUNK,
     LineBusy,
     NoBoard,
+    NoPower,
     Programmer,
     ProgrammerGone,
     ProgrammerTooOld,
@@ -204,21 +205,40 @@ def test_из_моста_выходит_сменой_dtr() -> None:
 def test_досмотр_старая_прошивка() -> None:
     prog, _ = board({'#info': '# waterius_flasher 0.6.3 uptime=12'})
 
-    with pytest.raises(ProgrammerTooOld, match='0.6.3.*0.7.2'):
+    with pytest.raises(ProgrammerTooOld, match='0.6.3.*0.8.0'):
         prog_mod.check(prog)
 
 
 def test_досмотр_платы_нет() -> None:
-    prog, _ = board({'#info': '# waterius_flasher 0.7.2 uptime=12', '#board': '# board: нет'})
+    prog, _ = board({'#info': '# waterius_flasher 0.8.0 uptime=12',
+                     '#power on': '# power: включено', '#board': '# board: нет'})
 
     with pytest.raises(NoBoard, match='платы на прищепке нет'):
         prog_mod.check(prog)
 
 
-def test_досмотр_всё_на_месте() -> None:
-    prog, _ = board({'#info': '# waterius_flasher 0.7.2 uptime=12', '#board': '# board: есть'})
+def test_досмотр_питание_не_включилось() -> None:
+    prog, link = board({'#info': '# waterius_flasher 0.8.9 uptime=12',
+                        '#power on': '# power: не удалось включить питание'})
 
-    assert 'прошивка 0.7.2' in prog_mod.check(prog)
+    with pytest.raises(NoPower, match='не смог подать питание'):
+        prog_mod.check(prog)
+    assert '#board' not in link.sent
+
+
+def test_досмотр_включает_питание_до_поиска_платы() -> None:
+    prog, link = board({'#info': '# waterius_flasher 0.8.0 uptime=12',
+                        '#power on': '# power: включено', '#board': '# board: есть'})
+
+    assert 'прошивка 0.8.0' in prog_mod.check(prog)
+    assert link.sent == ['#info', '#power on', '#board']
+
+
+def test_прошивка_без_power_это_не_программатор_стенда() -> None:
+    prog, _ = board({'#power on': '# неизвестная команда: power'})
+
+    with pytest.raises(ProgrammerGone, match='#power on'):
+        prog.power_on()
 
 
 def test_подъём_лога_начинает_с_отпущенных_линий() -> None:

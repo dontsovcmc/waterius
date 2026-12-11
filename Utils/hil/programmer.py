@@ -32,8 +32,9 @@ USB_VID = 0x303A
 BAUD = 115200
 REPLY_S = 2.0
 # `#wave`, `#hold`, `#release` (спека bench-control); 0.7.1 пишет расписку частями, и фронты
-# идущей пачки не опаздывают на время её записи; 0.7.2 не теряет конец ответа, если хост замешкался
-MIN_VERSION = (0, 7, 2)
+# идущей пачки не опаздывают на время её записи; 0.7.2 не теряет конец ответа, если хост замешкался;
+# 0.8.0 включает питание платы на оснастке нового образца (`#power`, спека board-power)
+MIN_VERSION = (0, 8, 0)
 # Не больше стольких байт лога в одном ответе `#log` (waterius_flasher, core/port.h: LOG_CHUNK)
 LOG_CHUNK = 4096
 LOG_BAUD = 115200
@@ -53,6 +54,10 @@ class ProgrammerTooOld(Exception):
 
 class NoBoard(Exception):
     """Программатор на месте, а платы на прищепке нет."""
+
+
+class NoPower(Exception):
+    """Программатор не смог подать питание на плату."""
 
 
 class WaveRefused(ValueError):
@@ -170,6 +175,21 @@ class Programmer:
             raise self._gone(f'ответил на «#info» не по-своему: {answer!r}')
         self.version = (int(m.group(1)), int(m.group(2)), int(m.group(3)))
         return self.version, int(m.group(4))
+
+    def power_on(self) -> None:
+        """
+        Подать питание на плату. На оснастке нового образца VCC гребёнки идёт через ключ, и с
+        пуска программатора плата обесточена; на старой оснастке команда ничего не меняет.
+        Включённое не перевключается: плата не перезапускается.
+        """
+        answer = self.cmd('#power on')
+        if answer == '# power: включено':
+            return
+        if answer == '# power: не удалось включить питание':
+            raise NoPower(
+                f'стенд: программатор {self.port} не смог подать питание на плату '
+                f'(`#power on`): ключ оснастки не открылся. Проверьте прищепку и плату')
+        raise self._gone(f'ответил на «#power on» не по-своему: {answer!r}')
 
     def board(self) -> bool:
         """Плата на прищепке: по уровню отпущенного RST."""
@@ -352,18 +372,23 @@ def find_port(written: str = '') -> Programmer:
 
 
 def check(prog: Programmer) -> str:
-    """Досмотр перед прогоном: версия и плата на прищепке. Строка — для лога прогона."""
+    """
+    Досмотр перед прогоном: версия, питание платы и плата на прищепке. Строка — для лога
+    прогона.
+    """
     version, uptime = prog.info()
     shown = '.'.join(map(str, version))
     if version < MIN_VERSION:
         raise ProgrammerTooOld(
             f'стенд: программатор {prog.port} — прошивка {shown}, а нужна '
-            f'{".".join(map(str, MIN_VERSION))} и выше: до неё нет `#wave`, `#hold` и '
-            f'`#release`. Прошейте программатор (README waterius_flasher)')
+            f'{".".join(map(str, MIN_VERSION))} и выше: до неё нет `#power`, и на '
+            f'оснастке нового образца плата обесточена. Прошейте программатор (README '
+            f'waterius_flasher)')
+    prog.power_on()
     if not prog.board():
         raise NoBoard(
             f'стенд: программатор {prog.port} на месте, а платы на прищепке нет '
             f'(`#board`). Проверьте прищепку на гребёнке Ватериуса')
-    summary = f'{prog.port}, прошивка {shown}, с пуска {uptime} с, плата на прищепке'
+    summary = f'{prog.port}, прошивка {shown}, с пуска {uptime} с, плата на прищепке под питанием'
     logger.info(f'стенд: программатор {summary}')
     return summary

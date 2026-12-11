@@ -555,6 +555,7 @@ if __name__ == '__main__':
     ssid = args.ssid
     if args.press or not ssid:
         api = find_port(cfg.programmer_port)
+        api.power_on()
         api.log_begin()
         dut = Dut(api)
         log = LogWatcher(api)
