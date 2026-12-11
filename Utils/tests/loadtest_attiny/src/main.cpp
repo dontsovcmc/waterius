@@ -54,7 +54,7 @@ bool communicate(SlaveData &data)
             delay(300);
         }
         
-        if (masterI2C.getSlaveData(data)) {  //т.к. в check_voltage не проверяем crc
+        if (masterI2C.getSlaveData(data)) {
             
         }
     } 

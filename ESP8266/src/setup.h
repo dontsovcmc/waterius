@@ -513,11 +513,6 @@
 0.5.2 - 2018.09.22 - WifiManager 0.14
 */
 
-/*
-    Уровень логирования
-*/
-
-
 #define BRAND_NAME "waterius"
 
 #define WATERIUS_DEFAULT_DOMAIN "https://cloud.waterius.ru"

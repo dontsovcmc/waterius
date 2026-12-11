@@ -377,7 +377,8 @@ def test_I8_data_topics_are_not_cleared(stand: Stand) -> None:
 def test_I1b_discovery_json_is_valid(stand: Stand) -> None:
     """
     Каждый объявленный топик автодискавери - разбираемый JSON с обязательными
-    полями. Обрезанная публикация (а данные уходят кусками, `publish_chunked`)
+    полями. Обрезанная публикация (тело пишется в сокет отдельно от заголовка,
+    `ha/publish.cpp`, publish)
     иначе видна только в Home Assistant, куда стенд не заглядывает.
     """
     assert stand.mqtt is not None

@@ -162,7 +162,7 @@ def test_пустой_файл_не_остаётся_без_адреса(tmp_pat
 
 
 def test_сокет_закрывается(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Прогон зовёт own_ip дважды за запуск и ещё раз на каждый стенд."""
+    """own_ip зовут на каждое чтение stand.ini (`config.load`): сокет не должен копиться."""
     открытые: list[Any] = []
     настоящий = socket.socket
 

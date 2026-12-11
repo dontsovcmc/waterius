@@ -118,7 +118,7 @@ TEST(WetNc, IntactLoopIsNormal)
 
 TEST(WetNc, WorstCaseLoopKeepsMargin)
 {
-    // Худший случай исправного шлейфа - 5к6 при самой слабой подтяжке.
+    // Худший случай исправного шлейфа - 5к6 при самой сильной подтяжке (20кОм).
     const uint16_t worst = adc_code(5.6, PULLUP_MIN, SERIES_CLASSIC);
     EXPECT_EQ(worst, 322);
     EXPECT_GT(LIMIT_SIGNAL_NC - worst, 100);

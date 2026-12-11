@@ -276,7 +276,7 @@ def test_настройки_разбираются_по_секциям() -> None
     assert config['mqtt_on'] == '1'
     assert config['mqtt_host'] == '192.168.50.252'
     assert config['mqtt_port'] == '1883'
-    # Этих полей нет в посылке, а требования тестов на них опираются
+    # Автодискавери и сервера NTP нет в посылке, а требования тестов на них опираются
     assert config['mqtt_auto_discovery'] == '0'
     assert config['mqtt_retain'] == '1'
     assert config['ntp_server'] == '192.168.51.14'

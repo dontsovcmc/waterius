@@ -688,7 +688,7 @@ void start_active_point(Settings &sett, CalculatedData &cdata)
     server->on("/finish.html", HTTP_GET, [](AsyncWebServerRequest *request)
                { send_page(request, "/finish.html", processor); });
 
-    // Нужно, т.к. при первой на стройке будет start.html и надо дать возможность открыть Главное меню
+    // Нужно, т.к. при первой настройке будет captive_portal_start.html и надо дать возможность открыть Главное меню
     server->on("/index.html", HTTP_GET, [](AsyncWebServerRequest *request)
                { send_page(request, "/index.html", processor); });
 
@@ -764,15 +764,15 @@ void start_active_point(Settings &sett, CalculatedData &cdata)
 
     /*API*/
     server->on("/api/networks", HTTP_GET, get_api_networks);                       // Список Wi-Fi сетей (из wifi_list.html)
-    server->on("/api/save_connect", HTTP_POST, post_api_save_connect);             // Сохраняем настройки Wi-Fi + redirect: /api/connect
+    server->on("/api/save_connect", HTTP_POST, post_api_save_connect);             // Сохраняем настройки Wi-Fi + redirect: /api/start_connect
     server->on("/api/start_connect", HTTP_GET, get_api_start_connect);             // Поднимаем флаг старта подключения и redirect в wifi_connect.html
     server->on("/api/connect_status", HTTP_GET, get_api_connect_status);           // Статус подключения (из wifi_connect.html)
     server->on("/api/save", HTTP_POST, post_api_save);                             // Сохраняем настройки
     server->on("/api/save_alarms", HTTP_POST, post_api_save_alarms);               // Сохраняем пороги тревог (#202)
     server->on("/api/save_input_type", HTTP_POST, post_api_save_input_type);       // Сохраняем тип счётчика и переносим на страницу настройки
     server->on("/api/main_status", HTTP_GET, get_api_main_status);                 // Информационные сообщения на главной странице
-    server->on("/api/status/0", HTTP_GET, get_api_status_0);                       // Статус 0-го входа (ХВС)  (из setup_cold_welcome.html)
-    server->on("/api/status/1", HTTP_GET, get_api_status_1);                       // Статус 1-го входа (ГВС)  (из setup_cold_welcome.html)
+    server->on("/api/status/0", HTTP_GET, get_api_status_0);                       // Статус 0-го входа (красный, ГВС)  (common.js: getStatus, getImpulses)
+    server->on("/api/status/1", HTTP_GET, get_api_status_1);                       // Статус 1-го входа (синий, ХВС)  (common.js: getStatus, getImpulses)
     server->on("/api/portal_time", HTTP_GET, get_api_portal_time);                 // Сколько осталось до закрытия портала (#305)
     server->on("/api/log", HTTP_GET, get_api_log);                                 // Журнал портала (logs.html)
     server->on("/api/turnoff", HTTP_GET, get_api_turnoff);                         // Выйти из режима настройки

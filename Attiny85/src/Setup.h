@@ -55,7 +55,7 @@
 #define POLL_PERIOD_MSEC 250
 
 /*
-    Период отправки данных на сервер, мин.
+    Период отправки данных на сервер: 15 минут в пробуждениях watchdog.
 */
 #define WAKEUP_PERIOD_DEFAULT 15L * ONE_MINUTE
 

@@ -65,9 +65,9 @@ bool MasterI2C::sendData(uint8_t *buf, size_t size)
 }
 
 /**
- * @brief Чтение одного байта по указателю
+ * @brief Чтение одного байта
  * 
- * @param value указатель приемника
+ * @param value приемник
  * @param crc контрольная сумма
  * @return true прочитано успешно
  * @return false данные не прочитаны
@@ -112,7 +112,7 @@ bool MasterI2C::getUint(uint32_t &value, uint8_t &crc)
         value = value << 8;
         value |= i1;
         // Собирать одним выражением нельзя: uint8_t повышается до int,
-        // и сдвиг на 24 теряет старший байт
+        // и байт >= 0x80, сдвинутый на 24, попадает в знаковый бит int
         return true;
     }
     return false;

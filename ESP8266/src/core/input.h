@@ -58,7 +58,7 @@ ParamError parse_text(char *dest, size_t size, const char *value, bool required)
 ParamError parse_decimal(const char *value, float &out);
 
 /*
-Целое 1..65535. Ноль, отрицательное, значение больше границы, пустая
+Целое 1..65535 (ноль допустим только с zero_ok). Отрицательное, значение больше границы, пустая
 строка и любой мусор — ошибка, а не молча обрезанное число.
 */
 ParamError parse_uint16(const char *value, uint16_t &out, const bool zero_ok = false);

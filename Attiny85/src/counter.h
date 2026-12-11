@@ -38,7 +38,7 @@
     // 5к5 - 170 - намур разомкнут
 
     #define LIMIT_CLOSED 50        // < 50 - замыкание
-    #define LIMIT_NAMUR_CLOSED 100 // < 150 - намур замкнут
+    #define LIMIT_NAMUR_CLOSED 100 // < 100 - намур замкнут
     #define LIMIT_NAMUR_OPEN 800   // < 800 - намур разомкнут
                                    // > - обрыв
 #endif
