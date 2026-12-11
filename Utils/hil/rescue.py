@@ -49,7 +49,10 @@ def _router(cfg: config.StandConfig, check: bool) -> list[str]:
 
 
 def _programmer(cfg: config.StandConfig, check: bool) -> list[str]:
-    """Отпустить линии: прижатый вход даёт чужие импульсы весь прогон."""
+    """
+    Отпустить линии и подать питание на плату: прижатый вход даёт чужие импульсы весь прогон,
+    а на оснастке нового образца плата после перезапуска программатора обесточена.
+    """
     api = find_port(cfg.programmer_port)
     try:
         version, uptime = api.info()
@@ -57,7 +60,8 @@ def _programmer(cfg: config.StandConfig, check: bool) -> list[str]:
         if check:
             return [f'программатор {api.port}: прошивка {shown}, с пуска {uptime} с']
         api.lines_off()
-        return [f'программатор {api.port}: линии отпущены']
+        api.power_on()
+        return [f'программатор {api.port}: линии отпущены, плата под питанием']
     finally:
         api.close()
 
