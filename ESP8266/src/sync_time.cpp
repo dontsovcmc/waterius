@@ -180,7 +180,7 @@ bool send_ntp_request(WiFiUDP &udp, IPAddress &ntp_server_ip)
  *
  * @param ntp_server_name  имя сервера NTP
  * @param attempt номер попытки, с единицы
- * @return uint_64t  время с сервера NTP в наносекундах
+ * @return uint64_t  время с сервера NTP в наносекундах
  */
 uint64_t get_ntp_nanos(const String &ntp_server_name, const int attempt)
 {
@@ -387,7 +387,7 @@ bool maybe_sync_time(Settings &sett)
 /**
  * @brief Получает текущее время
  *
- * @return строка с временем в формате C
+ * @return строка с временем в формате ISO 8601, UTC
  */
 String get_current_time()
 {
@@ -400,12 +400,4 @@ String get_current_time()
     return String(buf);
 }
 
-/**
- * @brief Проверка валидно ли время,
- * дата должна быть больше чем 1 Января 2020 года
- *
- * @param time
- * @return true время валидно
- * @return false время невалидно
- */
 // is_valid_time() — в core/timekeeping.cpp

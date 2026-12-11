@@ -5,7 +5,7 @@
 
 > **Зачем перепрошивать attiny.** По воздуху attiny не обновляется: ЕСП Ватериуса 2 можно
 > обновить по Wi-Fi [из личного кабинета](https://account.waterius.ru/update/), а attiny — только программатором, по инструкции ниже.
-> ЕСП 2.0.56 работает и со старой attiny 38, но без тревог. Что даёт attiny 48 по сравнению с 38
+> ЕСП 2.0.57 работает и со старой attiny 38, но без тревог. Что даёт attiny 48 по сравнению с 38
 > и с какой версии attiny это есть:
 >
 > | Что даёт | attiny |
@@ -370,7 +370,7 @@ PlatformIO бывает в виде консольной утилиты или �
 
 1. Установить [поддержку ATtiny плат](https://github.com/SpenceKonde/ATTinyCore/blob/master/Installation.md)
 2. Выбрать **1 MHz internal**
-3. В `/attiny/src` переименовать `main.cpp` в `src.ino`
+3. В `Attiny85/src` переименовать `main.cpp` в `src.ino`
 4. Открыть `src.ino` в Arduino IDE
 5. Компилировать
 
@@ -378,10 +378,9 @@ PlatformIO бывает в виде консольной утилиты или �
 
 ### Требуемые библиотеки
 
-* Blynk by Volodymyr Shymanskyy (0.6.1)
-* ArduinoJSON (6.12.0)
-* PubSubClient (2.7.0)
-* Установить вручную из zip [WiFiManager#waterius_release_101](https://github.com/dontsovcmc/WiFiManager/tree/waterius_release_101)
+* ArduinoJson (7.4.3)
+* PubSubClient (2.8)
+* Установить вручную из zip [ESPAsyncWebServer#20230926](https://github.com/waterius/ESPAsyncWebServer/tree/20230926)
 
 **Примечание:** актуальные версии в [platformio.ini](https://github.com/dontsovcmc/waterius/blob/master/ESP8266/platformio.ini)
 
@@ -395,7 +394,7 @@ http://arduino.esp8266.com/stable/package_esp8266com_index.json
 **Board settings:**
 * **Board:** Generic ESP8266 Module
 * **Flash Mode:** QIO
-* **Flash Size:** 1M (no SPIFFS)
+* **Flash Size:** 1MB (FS:256KB)
 * **Debug port:** Disable
 * **Debug Level:** None
 * **lwIP Variant:** v2 Lower Memory

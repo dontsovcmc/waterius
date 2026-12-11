@@ -108,7 +108,7 @@ void wifi_begin(Settings &sett, WiFiMode_t wifi_mode)
 
     delay(200); // подождем чтобы проинициализировалась сеть
 
-    wifi_set_mode(wifi_mode); // Disable AP mode
+    wifi_set_mode(wifi_mode); // в сеансе WIFI_STA, в портале WIFI_AP_STA: точка доступа остаётся
     if (sett.wifi_phy_mode)
     {
         if (!WiFi.setPhyMode((WiFiPhyMode_t)sett.wifi_phy_mode))

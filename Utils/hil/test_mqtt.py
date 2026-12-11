@@ -31,6 +31,7 @@ from .constants import (
     HEAT_UNITS,
     INPUT_OFF,
     LEAKAGE,
+    NAMUR,
     PLANNED_PERIOD_MIN,
     PLANNED_WAIT_S,
     SIGNAL_NC,
@@ -376,7 +377,8 @@ def test_I8_data_topics_are_not_cleared(stand: Stand) -> None:
 def test_I1b_discovery_json_is_valid(stand: Stand) -> None:
     """
     Каждый объявленный топик автодискавери - разбираемый JSON с обязательными
-    полями. Обрезанная публикация (а данные уходят кусками, `publish_chunked`)
+    полями. Обрезанная публикация (тело пишется в сокет отдельно от заголовка,
+    `ha/publish.cpp`, publish)
     иначе видна только в Home Assistant, куда стенд не заглядывает.
     """
     assert stand.mqtt is not None
@@ -390,6 +392,7 @@ def test_I1b_discovery_json_is_valid(stand: Stand) -> None:
     assert topics, (f'автодискавери не опубликовано{session.mqtt_note}\n'
                    f'{stand.mqtt.note()}')
 
+    models = set()
     for topic in topics:
         message = stand.mqtt.last(topic)
         assert message is not None
@@ -398,6 +401,7 @@ def test_I1b_discovery_json_is_valid(stand: Stand) -> None:
         except ValueError as error:
             raise AssertionError(
                 f'{topic}: не JSON ({error}): {message.payload}') from error
+        models.add(entity.get('device', {}).get('model', ''))
         # Кнопка состояния не имеет, она шлёт команду: у неё обязателен cmd_t
         # (selftest/test_hatemplates.py, test_button_has_no_state)
         component = topic.split('/')[1]
@@ -406,6 +410,13 @@ def test_I1b_discovery_json_is_valid(stand: Stand) -> None:
         else:
             assert entity.get('stat_t'), f'{topic}: нет топика состояния'
         assert entity.get('uniq_id'), f'{topic}: нет уникального идентификатора'
+
+    # Модель кладёт в карточку только сущность resets (`ha/publish_discovery.cpp`),
+    # у остальных она пустая. Имя берётся из таблицы по номеру от attiny: номер за
+    # её концом давал мусор вместо модели, и проверка JSON его не видела
+    models.discard('')
+    assert models <= {'Classic', '4C2W', 'Waterius-2'} and models, (
+        f'модель в карточке устройства: {models or "нет"}')
 
 
 def missing(name: str, session: Any, topics: list[str], watch: Any) -> str:
@@ -493,7 +504,7 @@ def test_I4c_commands_need_discovery(stand: Stand) -> None:
 
     # Главное утверждение - положительное: команду никто не забрал, она так и
     # лежит в брокере удерживаемой. Отсутствие строк в логе доказывало бы то же
-    # самое, но только пока METF не теряет строки кольца
+    # самое, но только пока кольцо программатора не теряет строк
     left = [m.topic for m in stand.mqtt.fetch_retained(stand.mqtt_root)]
     assert stand.mqtt.command_topic('period_min') in left, (
         f'команда исчезла из брокера, а подписки не было: {left}')
@@ -813,14 +824,20 @@ def test_I18_changed_input_type_removes_stale_entities(stand: Stand) -> None:
 def test_I25_signal_input_is_not_a_water_sensor(stand: Stand) -> None:
     """Разрыв шлейфа - не вода: у сигнализации своя сущность и свой вариант типа входа."""
     stand.dut.wet(channel=0, closed=True)        # спокойное состояние - замкнуто
-    stand.setup(channel=0, ctype=SIGNAL_NC)
+    try:
+        stand.setup(channel=0, ctype=SIGNAL_NC)
 
-    entities = discovery_entities(stand)
-    entity = entities.get(('binary_sensor', 'alarm_wet0'))
-    assert entity is not None, sorted(entities)
-    assert entity['name'].endswith('Alarm: signal'), entity
-    assert entity['dev_cla'] == 'problem', entity
-    assert 'SIGNAL_NC' in entities[('select', 'ctype0')]['options']
+        entities = discovery_entities(stand)
+        entity = entities.get(('binary_sensor', 'alarm_wet0'))
+        assert entity is not None, sorted(entities)
+        assert entity['name'].endswith('Alarm: signal'), entity
+        assert entity['dev_cla'] == 'problem', entity
+        assert 'SIGNAL_NC' in entities[('select', 'ctype0')]['options']
+    finally:
+        # Сперва тип, потом линия: отпущенный вход SIGNAL_NC - разрыв шлейфа, и тревога
+        # досталась бы следующему тесту
+        stand.setup(channel=0, ctype=NAMUR)
+        stand.dut.wet(channel=0, closed=False)
 
 
 # Пороги тревог первых сборок dev 2.0.47 - их заменили av/ar/ah

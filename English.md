@@ -1,4 +1,4 @@
-# Waterius 2.0.56
+# Waterius 2.0.57
 ## Wi-Fi add-on for pulse-output water, gas and heat meters
 
 <a href="https://github.com/dontsovcmc/waterius/actions/workflows/ci.yml" target="_blank"><img src="https://github.com/dontsovcmc/waterius/actions/workflows/ci.yml/badge.svg?branch=master"></a>

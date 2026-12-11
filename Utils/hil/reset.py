@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -30,12 +31,24 @@ if TYPE_CHECKING:                 # Stand тянет pyserial и paho-mqtt,
     from .logwatch import Session
     from .stand import Stand
 
+
+# init_config печатает зашитую почту только в сборке с WATERIUS_EMAIL - заводской
+# (`config.cpp`); в обычной строки нет, и почта после сброса пустая
+RE_FACTORY_EMAIL = re.compile(r'default waterius email=(\S*)')
+
+
+def factory_email(boot: str) -> str:
+    """Почта, которую сборка на плате ставит при сбросе: из её же лога; пусто - не ставит."""
+    m = RE_FACTORY_EMAIL.search(boot)
+    return m.group(1) if m else ''
+
+
 # Сколько ждать точку портала после сброса. Замеры 28.09: от ответа на
 # `/api/reset` до строки о подъёме точки проходило 5, 6 и 7 секунд.
 POST_RESET_AP_S = 30.0
 
 # Сколько ждать первой строки ЕСП после сброса. Не пришла - ждать точку незачем:
-# либо устройство не перезагрузилось, либо стенд ослеп, и обе беды видны сразу.
+# устройство не перезагрузилось, и это видно сразу.
 REBOOT_LOG_S = 5.0
 
 # Канал точки портала после сброса. Точка встаёт на канал из настроек
@@ -61,14 +74,14 @@ def wait_portal(cfg: Any, stand: Stand, board: AtBoard) -> str:
     """
     Дождаться точку портала после сброса двумя свидетелями сразу.
 
-    METF видит, что ЕСП перезагрузилась и подняла точку; AT-плата видит ту же
-    точку в эфире. Свидетели независимы - лог приезжает по сети с METF, скан по
-    проводу с платы - и порознь каждый уже подводил: 28 сентября стенд две
+    Лог видит, что ЕСП перезагрузилась и подняла точку; AT-плата видит ту же
+    точку в эфире. Свидетели независимы - лог приезжает с программатора, скан с
+    AT-платы - и порознь каждый уже подводил: 28 сентября стенд две
     минуты ждал строку, которую сам же и стёр, а точка всё это время стояла.
     """
     assert _rebooted(stand), (
-        f'за {REBOOT_LOG_S:.0f} с после сброса METF не отдала ни строки ЕСП: '
-        f'устройство не перезагрузилось или стенд ослеп'
+        f'за {REBOOT_LOG_S:.0f} с после сброса программатор не отдал ни строки ЕСП: '
+        f'устройство не перезагрузилось'
         f'{portal_mod.rescue_stray_portal(cfg, stand, board)[1]}')
 
     поднялась = None
@@ -82,10 +95,10 @@ def wait_portal(cfg: Any, stand: Stand, board: AtBoard) -> str:
         f'портал не поднялся после сброса за {POST_RESET_AP_S:.0f} с'
         f'{portal_mod.rescue_stray_portal(cfg, stand, board)[1]}')
     ssid, канал = поднялась
-    logger.info(f'METF: точка {ssid} поднялась на канале {канал}')
+    logger.info(f'лог: точка {ssid} поднялась на канале {канал}')
 
     сеть = portal_mod.ap_in_air(board, ssid)
-    assert сеть, (f'METF видит точку {ssid} на канале {канал}, а AT-плата не '
+    assert сеть, (f'лог называет точку {ssid} на канале {канал}, а AT-плата не '
                   f'находит её в эфире: один из свидетелей врёт')
     logger.info(f'эфир: точка {ssid} на канале {сеть.channel}, {сеть.rssi} дБм')
     assert сеть.channel == канал == FACTORY_AP_CHANNEL, (
@@ -126,7 +139,7 @@ class FreshDevice:
         board = portal_mod.open_portal(cfg, stand)
         try:
             # Окно чистим до запроса, а не после: перезапуск начинается через
-            # доли секунды после ответа, и `clear()` вместе с кольцом METF
+            # доли секунды после ответа, и `clear()` вместе с кольцом программатора
             # стирает загрузочный лог, которого сам же потом ждёт
             stand.log.clear()
             answer = board.post('/api/reset', portal_mod.HOST)

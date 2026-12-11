@@ -49,3 +49,9 @@ bool ha_unit_matches_device_class(const char *device_class, const char *unit)
     // Класс без списка единиц (timestamp и подобные): единицы быть не должно
     return is_empty(unit);
 }
+
+uint8_t ha_model_index(uint8_t model)
+{
+    // Индекс таблицы совпадает с моделью: 0 - Classic, 1 - 4C2W, 2 - Ватериус-2
+    return model < HA_MODEL_UNKNOWN ? model : HA_MODEL_UNKNOWN;
+}

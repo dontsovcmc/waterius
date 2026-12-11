@@ -85,7 +85,7 @@ TEST(EspRestarted, OldAttinyByteIgnored)
 
 TEST(EspRestarted, OtherFlagBitsDoNotTrigger)
 {
-    // Биты 1-7 оставлены про запас: чужой флаг не должен звать плашку
+    // Биты 1-7 - тревоги и резерв: чужой флаг не должен звать плашку
     EXPECT_FALSE(esp_restarted(RST_DEFAULT, NEW_ATTINY, 0x02));
     EXPECT_FALSE(esp_restarted(RST_DEFAULT, NEW_ATTINY, 0xFE));
     EXPECT_TRUE(esp_restarted(RST_DEFAULT, NEW_ATTINY, 0xFF));

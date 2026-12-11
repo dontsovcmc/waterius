@@ -7,7 +7,7 @@ factory_reset). Это и проверяется: токен пережил сб
 к умолчаниям `init_config`, а показания attiny обнулились.
 
 Сам сброс и возврат стенда - в `reset.py`: тем же сбросом пользуются A10
-(`test_auto_factor.py`) и E10 (`test_alarms.py`), которым нужен незаданный вес
+(`test_auto_factor.py`) и E10 (`test_vacation.py`), которым нужен незаданный вес
 импульса.
 """
 
@@ -32,7 +32,7 @@ from .constants import (
     WATER_HOT,
 )
 from .logwatch import MANUAL_TRANSMIT_MODE, parse_reset_reason
-from .reset import FreshDevice
+from .reset import FreshDevice, factory_email
 
 # Сколько импульсов завести на каждый вход до сброса: R3 нужно, чтобы было что обнулять
 PULSES_BEFORE_RESET = 3
@@ -61,7 +61,7 @@ def after_reset(cfg: Any, stand: Any) -> Iterator[dict]:
     for channel in (HOT, COLD):
         подано = stand.dut.pulse(channel=channel, count=PULSES_BEFORE_RESET)
         assert подано == PULSES_BEFORE_RESET, (
-            f'вход {channel}: плата выдала {подано} импульсов из {PULSES_BEFORE_RESET}')
+            f'вход {channel}: программатор выдал {подано} импульсов из {PULSES_BEFORE_RESET}')
     stand.dut.press_button()
     stand.wait_session(timeout=180, mode=MANUAL_TRANSMIT_MODE)
 
@@ -101,6 +101,9 @@ def test_R2_settings_return_to_defaults(after_reset: dict) -> None:
     типы входов, которые живут в EEPROM attiny и стираются только командой
     `setCountersType`. Показания attiny проверяет R3.
 
+    Почта - умолчание той сборки, что стоит на плате: заводская зашивает свою
+    (`WATERIUS_EMAIL`) и печатает её при сбросе, обычная оставляет пустой.
+
     Вне списка три поля, которые к первой посылке успел задать стенд: сеть,
     `http_on` и `http_url`, - без них посылки не было бы вовсе. И
     `setup_finished`: счётчик растёт на выходе из портала, то есть уже после
@@ -116,7 +119,8 @@ def test_R2_settings_return_to_defaults(after_reset: dict) -> None:
         'ch0_start': 0, 'ch1_start': 0,  # показания
         'serial0': '', 'serial1': '',
         'company': '', 'place': '',
-        'email': '',                    # переживает сброс только токен
+        # Переживает сброс только токен; почту заводская сборка зашивает сама
+        'email': factory_email(after_reset['boot']),
         'av0': 0, 'av1': 0,             # пороги тревог
         'ar0': 0, 'ar1': 0,
         'ah0': 0, 'ah1': 0,

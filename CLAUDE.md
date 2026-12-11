@@ -15,9 +15,9 @@ The device runs on 3 AA batteries for 2-4 years. The project documentation and c
 
 The build system is PlatformIO. The binary is at `~/.platformio/penv/bin/pio`.
 
-**ESP8266 firmware** (default env: `waterius_2`):
+**ESP8266 firmware** (default env: `esp01_1m`):
 ```bash
-~/.platformio/penv/bin/pio run -d ESP8266                    # build default (waterius_2 / NodeMCU)
+~/.platformio/penv/bin/pio run -d ESP8266                    # build default (esp01_1m / Classic)
 ~/.platformio/penv/bin/pio run -d ESP8266 -e esp01_1m        # build for Classic Waterius (ESP-01)
 ~/.platformio/penv/bin/pio run -d ESP8266 -t upload          # flash firmware
 ~/.platformio/penv/bin/pio run -d ESP8266 -t uploadfs        # flash LittleFS filesystem
@@ -39,7 +39,7 @@ ESP8266/scripts/run_tests.sh native_2 -f test_ota  # one env, one suite
 
 The Attiny85 project has its own host env for the pure modules under
 `Attiny85/src/` that avoid `Arduino.h` and the registers (currently
-`electronic.h` — the pulse-counting rules):
+`electronic.h`, `alarm.h`, `wet.h` — the pulse-counting, alarm and leak-sensor rules):
 ```bash
 Attiny85/scripts/run_tests.sh                          # all suites
 Attiny85/scripts/run_tests.sh native -f test_electronic
@@ -116,13 +116,13 @@ so a build without `-e` silently produces the Classic image.
 
 ### Key Data Structures
 - `Header` struct in `Attiny85/src/Setup.h`: I2C data exchange format (24 bytes)
-- `Settings` struct in `ESP8266/src/setup.h`: EEPROM configuration (960 bytes, compile-time asserted)
+- `Settings` struct in `ESP8266/src/core/types.h`: EEPROM configuration (960 bytes, compile-time asserted)
 - **AttinyData** — Impulse counts, ADC levels, counter types, version, CRC
 - **CalculatedData** — Computed meter readings, deltas
 
 ### Hardware Models
-- `WATERIUS_MODEL=0` (MODEL_CLASSIC): Original Waterius with ESP-01
-- `WATERIUS_MODEL=2` (MODEL_2): Waterius-2 with ESP-12F and LED indicators
+- `WATERIUS_MODEL=0` (`WATERIUS_MODEL_1`): Original Waterius with ESP-01
+- `WATERIUS_MODEL=2` (`WATERIUS_MODEL_2`): Waterius-2 with ESP-12F and LED indicators
 
 ### ESP8266 Source Structure
 - `core/` — pure business logic, no Arduino: compiled into both the firmware and
@@ -191,18 +191,18 @@ Disable modules via build_flags in `platformio.ini`:
 ## Running HIL tests (`Utils/hil`)
 
 **Never redirect pytest output to `/tmp` or any file outside the repo.** The run
-writes `logs/ГГГГ-мм-ДД-ЧЧ-ММ.log` itself (pytest output + stand loguru + METF
+writes `logs/ГГГГ-мм-ДД-ЧЧ-ММ.log` itself (pytest output + stand loguru + stdlib
 logging), prints its path in the session header, and flushes line by line, so an
 aborted run keeps everything it printed. A redirect to `/tmp` makes a second,
 worse copy that nobody can find afterwards and that dies with the sandbox.
 
 ```bash
 python3 -m pytest Utils/hil --stand                    # лог сам, в logs/
-python3 -m pytest Utils/hil --stand -m "not slow"      # ~140 тестов, около часа
+python3 -m pytest Utils/hil --stand -m "not slow"      # ~115 тестов, около часа
 python3 -m pytest Utils/hil --stand --norouter         # без платы WT32-ETH01
 python3 -m pytest Utils/hil --stand --nocloud          # без cloud.waterius.ru: его тумблер выключен
 python3 -m pytest Utils/hil --stand --reverse          # задом наперёд: ловит зависимость по порядку
-python3 -m hil.rescue                                  # вылечить стенд после упавшего прогона
+cd Utils && python3 -m hil.rescue                       # вылечить стенд после упавшего прогона
 tail -f logs/$(ls -t logs | head -1)                   # следить за идущим прогоном
 ```
 
@@ -212,10 +212,16 @@ the closed pipe raises `BrokenPipeError` inside the stand's log tee and kills th
 run with `INTERNALERROR`. Details — `Utils/hil/README.md`, «Запуск».
 
 Addresses in `stand.ini` are not settings to maintain: the run asks the kernel for
-its own IP and finds the boards itself (written address → mDNS → sweep of its own
+its own IP and finds the router itself (written address → mDNS → sweep of its own
 /24), then pins what it found back into the file. A `stand.ini` from another
 directory is passed as a single argument, `--stand-config=<path>`, not separated by
 a space.
+
+One clip for flashing and testing: the stand drives the board through the
+`waterius_flasher` programmer (0.7.2+) over USB (`programmer.py`, found by VID 303a),
+the router console is SSH (`router.py`, host key pinned in `stand.ini`), and NTP for
+block N is the router's `ntp` command. The `/factory/waterius2` page and the stand
+never hold the programmer's port at the same time.
 
 **The rules the stand is built on — `Utils/hil/rules.md`.** They are written without
 reference to this hardware, so they hold for any hardware-in-the-loop bench: read

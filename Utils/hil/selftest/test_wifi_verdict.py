@@ -66,8 +66,8 @@ def test_подключение_видно_по_строке_прошивки() 
 
 
 def test_попытки_считаются_для_улики() -> None:
-    # Одна попытка значит, что больше устройству и не разрешали, две - что сеть
-    # не отозвалась ни разу
+    # Попыток не больше двух (setup.h: WIFI_CONNECT_ATTEMPTS): одна - сеть
+    # отозвалась сразу, две без `Connected.` - не отозвалась ни разу
     assert сеанс(ПОДКЛЮЧИЛСЯ).wifi_attempts == 1
     assert сеанс(НЕ_ПОДКЛЮЧИЛСЯ).wifi_attempts == 2
 
@@ -146,3 +146,31 @@ def test_совпавший_конфиг_без_подключения_не_сч
 
 def test_подключённое_устройство_не_перенастраивают() -> None:
     assert Stand.ensure_network(Подъём(joined=True)) is False
+
+
+def test_устройство_в_сети_стенда_без_сервера_сеть_не_теряет() -> None:
+    """
+    Подключилось к точке стенда, а своего сервера нет: портал меняет только сервер.
+    Пароль из stand.ini мог разойтись с паролем точки, и его перезапись унесла бы
+    рабочую сеть.
+    """
+    стенд = Подъём(joined=True)
+    стенд.device_config = {'wifi_ssid': 'waterius_stand', 'http_on': '0'}
+    стенд.cfg.atboard_port = '/dev/fake'
+    стенд.cfg.dut_password = ''
+    позвали: list[bool] = []
+    стенд._setup_via_portal = (                  # type: ignore[attr-defined]
+        lambda ssid, url, keep_wifi=False: позвали.append(keep_wifi))
+    стенд.router = None
+
+    class После:
+        config = {'wifi_ssid': 'waterius_stand', 'http_host': стенд.cfg.http_url}
+        wifi_connected = True
+        payload = {'delta0': 0}
+        text = ''
+
+    стенд.wait_session = lambda timeout, mode=None: После()   # type: ignore[attr-defined]
+
+    Stand.ensure_network(стенд)
+
+    assert позвали == [True]

@@ -8,7 +8,7 @@
 #define adc_enable() (ADCSRA |= (1 << ADEN))   // re-enable ADC
 
 /*
-    Включение питания ESP подачей HIGH на ESP_POWER_PIN пин.
+    Включение питания ESP через power_pin: HIGH у Классика, LOW у Ватериуса-2.
     Класс нужен для измерения времени подачи питания.
     Из-за нехватки pin на Attiny85 мы сажаем кнопку на линию i2c.
 */
@@ -19,7 +19,7 @@ struct ESPPowerPin
     //Пин подачи питания на ESP
     uint8_t power_pin;
 
-    //Время включения Wi-Fi
+    //Время включения ESP или последнего продления (extend_wake_up)
     unsigned long wake_up_timestamp;
 
     /*

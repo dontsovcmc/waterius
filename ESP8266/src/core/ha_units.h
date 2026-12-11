@@ -45,4 +45,16 @@ ha/resources.h они подставляются в PROGMEM-таблицу су�
 */
 bool ha_unit_matches_device_class(const char *device_class, const char *unit);
 
+/*
+Модель устройства для карточки в Home Assistant по AttinyData.model.
+
+Модель приходит от attiny, а не из флага сборки ЕСП, поэтому любое значение
+сводится к строке таблицы HA_MODEL_NAMES (ha/resources.h): неизвестное — к
+последней, "Unknown", а не к памяти за концом таблицы.
+*/
+#define HA_MODEL_UNKNOWN 3
+#define HA_MODEL_COUNT 4
+
+uint8_t ha_model_index(uint8_t model);
+
 #endif

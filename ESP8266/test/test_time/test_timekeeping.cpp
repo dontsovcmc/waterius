@@ -59,7 +59,7 @@ TEST(ValidTime, ZeroAndEpochAreInvalid)
 
 TEST(ValidTime, RealTimestampIsValid)
 {
-    EXPECT_TRUE(is_valid_time(1755000000));   // ~2026
+    EXPECT_TRUE(is_valid_time(1755000000));   // 2025-08-12
 }
 
 // --- какое время ставить на часы перед запросом ---
