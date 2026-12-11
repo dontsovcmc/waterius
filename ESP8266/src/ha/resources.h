@@ -381,11 +381,14 @@ static const char *const CHANNEL_NAMES[] PROGMEM = {s_cold_wtr_name, s_hot_wtr_n
 
 static const char s_classic[] PROGMEM = "Classic";
 static const char s_4c2w[] PROGMEM = "4C2W";
+static const char s_waterius_2[] PROGMEM = "Waterius-2";
+static const char s_unknown_model[] PROGMEM = "Unknown";
 
 /**
- * @brief Название моделей
+ * @brief Название моделей, индекс - ha_model_index(AttinyData.model)
  *
  */
-static const char *const MODEL_NAMES[] PROGMEM = {s_classic, s_4c2w};
+static const char *const HA_MODEL_NAMES[HA_MODEL_COUNT] PROGMEM = {s_classic, s_4c2w, s_waterius_2, s_unknown_model};
+
 
 #endif

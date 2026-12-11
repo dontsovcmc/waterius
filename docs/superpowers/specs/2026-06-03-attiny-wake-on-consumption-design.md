@@ -160,7 +160,7 @@ good &= getByte(data.model, crc);                  // читаем сырой б
 data.wake_on_consumption = (data.model & 0x80) ? 1 : 0;
 data.model &= 0x7F;                                 // дальше data.model — чистый номер
 ```
-Так весь нижележащий код (`MODEL_NAMES[data.model]` в discovery, `json.cpp`, логи)
+Так весь нижележащий код (`HA_MODEL_NAMES[ha_model_index(data.model)]` в discovery, `json.cpp`, логи)
 продолжает работать с чистым `model` без изменений. Совместимость автоматическая:
 старый Attiny (ver 38) шлёт `model` со сброшенным старшим битом ⇒
 `wake_on_consumption = 0` (OFF), модель корректна. В структуру данных Header на ESP
