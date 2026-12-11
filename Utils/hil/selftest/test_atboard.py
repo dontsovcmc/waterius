@@ -249,7 +249,7 @@ def test_скан_читает_канал_чужой_точки(monkeypatch: pyt
         ('dav', 4), ('', 2), ('waterius_stand', 11)]
     наша = networks[2]
     assert наша.rssi == -87
-    assert наша.bssid == '1c:c3:ab:3a:d3:11', 'BSSID сравнивают с ответом портала, он в нижнем регистре'
+    assert наша.bssid == '1c:c3:ab:3a:d3:11', 'scan приводит BSSID к нижнему регистру: AT+CWLAP и портал (WiFi.BSSIDstr) пишут заглавными'
 
 
 def test_скан_по_имени_не_сканирует_весь_эфир(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -21,7 +21,7 @@ app = Flask(__name__)
 """
 Настроим защищенную передачу данных от Вотериуса. 
 Создадим Центр сертификации и сгенерируем ключ/сертификат для сервера.
-В Ватериус запишем сертификат Центра сертификации. Он подтвердит, что сервер тот, за кого себя выдает.
+Прошивка Ватериуса сертификат сервера не проверяет (https_helpers.cpp: setInsecure): ca_cer.pem нужен клиентам вроде curl.
 
 openssl genrsa -out ca_key.pem 2048
 openssl req -x509 -new -nodes -key ca_key.pem -days 8000 -out ca_cer.pem -subj '/CN=192.168.1.10/C=RU/ST=Moscow/L=Moscow/O=Waterius LLC/OU=Waterius community'
@@ -39,7 +39,7 @@ ca_cer.pem - публичный X.509 сертификат Центра серт
 server_key.pem - приватный ключ сервера. Только на сервере.
 server_cer.pem - публичный ключ сервера. Может быть передан клиентам.
 
-В память Вотериуса записываем ca_cer.pem . Теперь Вотериус может по передавать данные зашифровано, убеждаясь, что сервер настоящий.
+Ватериус передаёт данные зашифрованно, но подлинность сервера не проверяет.
 Сертификат имеет срок годности и требует обновления.
 
 Просмотреть содержимое сертификата:
@@ -85,13 +85,13 @@ if __name__ == "__main__":
     python server.py --host 192.168.1.10 --port 10000 
 
     HTTPS сервер
-    сгенерируйте свои ключи и положите в папку certs. запишите в waterius ca_cer.pem.
+    сгенерируйте свои ключи и положите в папку certs.
     
     python server.py --host 192.168.1.10 --port 10000 --tls
     """
     parser = argparse.ArgumentParser(description='Waterius TLS server example')
     parser.add_argument('--host', help='Ip address')
-    parser.add_argument('--port', type=int, default=443, help='Port')  # in Mac, Linux use sudo for port < 1000
+    parser.add_argument('--port', type=int, default=443, help='Port')  # in Mac, Linux use sudo for port < 1024
     parser.add_argument('--cacert', default='certs/ca_cer.pem', help='CA certificate file')
     parser.add_argument('--key', default='certs/server_key.pem', help='Private key')
     parser.add_argument('--cert', default='certs/server_cer.pem', help='Certificate file')

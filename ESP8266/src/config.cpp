@@ -142,7 +142,7 @@ bool load_config(Settings &sett)
     LOG_INFO(F("Loading Config..."));
     uint16_t crc = 0;
     Settings tmp_sett = {};
-    EEPROM.begin(sizeof(tmp_sett) + sizeof(crc)); //  4 до 4096 байт. с адреса 0x7b000.
+    EEPROM.begin(sizeof(tmp_sett) + sizeof(crc)); //  4 до 4096 байт, с _EEPROM_start из ldscript
     EEPROM.get(0, tmp_sett);
     EEPROM.get(sizeof(tmp_sett), crc);
     EEPROM.end();
@@ -312,7 +312,7 @@ void reset_period_min_tuned(Settings &sett)
 
     // Накопленное измерение относилось к прежнему периоду: и число проспанных
     // периодов, и точка отсчёта времени теперь врут. Начинаем заново, с
-    // прогрева, иначе первая поправка приедет только через сутки.
+    // прогрева, иначе первая поправка приедет только через NTP_SYNC_INTERVAL_SEC.
     sett.last_time_sync = 0;
     sett.wakeups_since_sync = 0;
     sett.ntp_sync_count = 0;
@@ -476,7 +476,7 @@ void factory_reset(Settings &sett)
     delay(100);
     LOG_INFO(F("EEPROM erased"));
 
-    // The flash cache maps the physical flash into the address space at offset  \ FS_PHYS_ADDR - ?
+    // Сектор EEPROM: флеш отображён в адреса с 0x40200000, так же его считает EEPROM.cpp
     ESP.flashEraseSector(((EEPROM_start - 0x40200000) / SPI_FLASH_SEC_SIZE));
     LOG_INFO(F("0x40200000 erased"));
 

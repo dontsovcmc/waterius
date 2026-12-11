@@ -6,7 +6,7 @@ from datetime import datetime
 
 # Скрипт печатает лог на экране с текущим временем.
 # Цель: измерить разницу в 30 минутах при разном кол-ве опроса входов за 1 секунду
-# Ответ: можно увеличить опрос до 8 раз в минуту.
+# Ответ: можно увеличить опрос до 8 раз в секунду.
 # 30 мин = 32 мин из-за отсутствия калибровки у внутреннего резонатора Attiny85
 # 
 # Результаты в комментариях
@@ -15,7 +15,7 @@ def logger():
     with serial.Serial('/dev/tty.usbserial', 115200, timeout=1) as ser:
         buf = ''
         while True:
-            s = ser.read(1)        # read up to ten bytes (timeout)
+            s = ser.read(1)        # read one byte (timeout)
             if s:
                 if s == '\n':
                     print str(datetime.now()) + ': ' + buf
@@ -30,7 +30,7 @@ if __name__ == "__main__":
     #500ms опрос входов
     t1 = datetime.strptime('2018-09-21 20:13:54.738461', '%Y-%m-%d %H:%M:%S.%f')
     t2 = datetime.strptime('2018-09-21 20:46:25.311879', '%Y-%m-%d %H:%M:%S.%f')
-    delta500 = t2-t1  # = 32:31.108 
+    delta500 = t2-t1  # = 32:30.573
 
     #128мс опрос входов
     t1 = datetime.strptime('2018-09-21 22:00:10.687833', '%Y-%m-%d %H:%M:%S.%f')
@@ -39,7 +39,7 @@ if __name__ == "__main__":
 
     #разница кол-ва запросов
     # 480 * 30 = 14400 опросов
-    # 120 раз * 30 мин = 3600 опросов в минуту
+    # 120 раз * 30 мин = 3600 опросов
     requests = 480 * 30 - 120 * 30
     delta = (delta128 - delta500).microseconds # 582759
     print delta  

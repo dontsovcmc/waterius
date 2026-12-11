@@ -1,5 +1,5 @@
 /**
- * @file ha_resources.h
+ * @file resources.h
  * @brief вспомогательный файл для хранения строк во флеше, необходимых для создания дискавери топиков
  * @version 0.1
  * @date 2023-01-22
@@ -20,7 +20,7 @@
 
 // строки хранятся во флэш
 // https://arduino-esp8266.readthedocs.io/en/latest/PROGMEM.html#how-do-i-declare-arrays-of-strings-in-progmem-and-retrieve-an-element-from-it
-// чтобы массив строк хранился в флеше нужно каждую строку отдельно объявить хранящейся в кэше
+// чтобы массив строк хранился в флеше нужно каждую строку отдельно объявить хранящейся во флеше
 
 /**
  * @brief объявление строк для хранения во флеше
@@ -222,12 +222,10 @@ static const char *const ENTITY_PERIOD_MIN[MQTT_PARAM_COUNT] PROGMEM =
 // Минуты по часам attiny, а не настоящие, поэтому без device_class duration
 static const char *const ENTITY_PERIOD_MIN_TUNED[MQTT_PARAM_COUNT] PROGMEM =
     {s_sensor, s_period_min_tuned_name, s_period_min_tuned, s_measurement, "", s_min, s_diagnostic, s_icon_bed_clock, ""};
-    /* Сенсор с атрибутами  Группа №1 */
 static const char *const ENTITY_VOLTAGE[MQTT_PARAM_COUNT] PROGMEM =  
     {s_sensor, s_bvolt_name, s_voltage, s_measurement, s_voltage, s_v, s_diagnostic, "", ""};      // voltage
 static const char *const ENTITY_VOLTAGE_DIFF[MQTT_PARAM_COUNT] PROGMEM =  
     {s_sensor, s_vdiff_name, s_vdiff, s_measurement, s_voltage, s_v, s_diagnostic, s_icon_ba, ""}; // Просадка напряжения voltage_diff, В
-    /* Сенсор с атрибутами  Группа №2 */
 static const char *const ENTITY_RSSI[MQTT_PARAM_COUNT] PROGMEM =  
     {s_sensor, s_rssi_name, s_rssi, s_measurement, s_signal_strength, s_dbm, s_diagnostic, "", ""}; // rssi
 static const char *const ENTITY_ROUTER_MAC[MQTT_PARAM_COUNT] PROGMEM =  
@@ -280,7 +278,7 @@ static const char *const ENTITY_HEAT_GCAL_TOTAL_CFG[MQTT_PARAM_COUNT] PROGMEM =
 
 // Тепло, посчитанное в киловатт-часах: единица та же, что у электричества.
 // Именно "kWh": единицы "kWt" в HA нет, с ней сенсор не появляется, хотя
-// number приезжает (#356). В интерфейсе тип называется "Тепло (кВт)",
+// number приезжает (#356). В интерфейсе тип называется "Тепло (кВт·ч)",
 // в data/static/strings.js константа тоже названа CounterName_HEAT_KWH.
 static const char *const ENTITY_HEAT_KWT_TOTAL[MQTT_PARAM_COUNT] PROGMEM = 
     {s_sensor, s_total_name, s_ch, s_total, s_energy, s_kWh, "", "", ""};                 // chN Показания

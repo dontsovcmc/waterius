@@ -133,7 +133,7 @@ bool ha_fill_json_settings_data(const String &topic, const String &payload, Json
  * @brief Обработка пришедшего сообщения по подписке
  *
  * @param sett настройки
- * @param json_data данные JSON
+ * @param json_settings_received документ, куда складываются команды
  * @param mqtt_client клиент MQTT
  * @param mqtt_topic sett.mqtt_topic
  * @param raw_topic топик
@@ -184,7 +184,6 @@ void mqtt_callback(Settings &sett, JsonDocument &json_settings_received, PubSubC
  *
  * @param sett настройки
  * @param mqtt_client клиент MQTT
- * @param mqtt_topic строка с топиком
  * @return true Удалось подключиться,
  * @return false Не удалось подключиться
  */
@@ -217,8 +216,8 @@ bool mqtt_connect(Settings &sett, PubSubClient &mqtt_client)
  *
  * @param mqtt_client клиент MQTT
  * @param mqtt_topic строка с топиком
- * @return true удалось подключиться,
- * @return false не удалось подключиться
+ * @return true удалось подписаться,
+ * @return false не удалось подписаться
  */
 bool mqtt_subscribe(PubSubClient &mqtt_client, String &mqtt_topic)
 {

@@ -20,8 +20,7 @@ class SerialBuffer:
         Reads lines from serial port and extracts value from first capturing group if present.
         If pattern has no capturing group, returns True on match.
         Supports both integer and string values.
-        Returns that line plus all subsequent lines.
-        Removes all lines up to and including the marker from the buffer.
+        Removes all lines before the marker from the buffer; the marker line stays.
 
         Args:
             pattern: Regex pattern with or without capturing group

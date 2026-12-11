@@ -483,26 +483,7 @@ void get_api_status(AsyncWebServerRequest *request, const int index)
     send_json_response(request, g_json_doc);
 };
 
-// is_all_asterisks(), strncpy_trimmed() и правила проверки значений — в core/input.h
-
-/**
- * @brief Запрос сохранения настроек
- *
- * @param request POST, данные в x-www-form-urlencoded
- *
- *      Удаляем поля где значение null
- *      Проверяем настройки на корректность
- *      :param form_data: dict
- *      :return:
- *      {...form_data...} - успех
- *
- *      Если есть ошибки:
- *      {...form_data...
- *          "errors": {
- *              "serial": "ошибка"
- *          }
- *      }
- */
+// is_all_asterisks(), copy_trimmed() и правила проверки значений — в core/input.h
 
 /**
  * @brief Записывает код ошибки от ядра в JSON ответа и в лог
@@ -1301,8 +1282,8 @@ void post_api_save_alarms(AsyncWebServerRequest *request)
     if (request->hasParam(FPSTR(PARAM_VACATION), true))
         save_vacation(request->getParam(FPSTR(PARAM_VACATION), true), errorsObj);
 
-    // Спрятанная галочка не приходит вовсе - бит выключенного отправителя
-    // остаётся как был. Требование к нему всё равно снимается в alarm_delivered
+    // Неактивная галочка приходит с прежним значением (formSubmit шлёт и disabled) -
+    // бит выключенного отправителя остаётся как был. Требование к нему всё равно снимается в alarm_delivered
     if (request->hasParam(FPSTR(PARAM_CONFIRM_WATERIUS), true))
         save_confirm_bit(request->getParam(FPSTR(PARAM_CONFIRM_WATERIUS), true), CONFIRM_WATERIUS, errorsObj);
     if (request->hasParam(FPSTR(PARAM_CONFIRM_HTTP), true))

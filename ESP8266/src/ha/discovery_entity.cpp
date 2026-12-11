@@ -6,7 +6,7 @@
 #include "resources.h"
 
 /**
- * @brief Создает json для автоматического добавления сенсора в HomeAssistant и отправляет его на MQTT сервер
+ * @brief Создает json для автоматического добавления сенсора в HomeAssistant и возвращает его строкой
  * см. подробнее
  * https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery
  * https://developers.home-assistant.io/docs/core/entity/sensor/
@@ -14,7 +14,7 @@
  * Supported abbreviations in MQTT discovery messages
  * https://www.home-assistant.io/integrations/mqtt/
  *
- * @param mqtt_topic корневой топик для публикации показаний как правил waterius-XXXXXX
+ * @param mqtt_topic корневой топик для публикации показаний, по умолчанию waterius/ИДЕНТИФИКАТОР_ЧИПА
  * @param entity_type тип сенсора sensor, number и т.д.
  * @param entity_name название сенсора
  * @param entity_id идентификатор сенсора
@@ -242,11 +242,10 @@ String build_entity_discovery(const char *mqtt_topic,
 
     if (strcmp(entity_type, "select") == 0 && strcmp(advanced_conf, "cname") == 0)
     {
-        // https://www.home-assistant.io/integrations/number.mqtt
+        // https://www.home-assistant.io/integrations/select.mqtt
         String command_topic = String(mqtt_topic) + F("/") + entity_id + F("/set");
         entity[F("cmd_t")] = command_topic; // command_topic
 
-        //"options": ["WATER_COLD","WATER_HOT","ELECTRO","GAS","HEAT_GCAL","PORTABLE_WATER","OTHER"],
         JsonArray options = json_doc[F("options")].to<JsonArray>();
 
         options.add("WATER_COLD");
@@ -271,7 +270,6 @@ String build_entity_discovery(const char *mqtt_topic,
 
         entity[F("val_tpl")] = value_template;
 
-        //"command_template": "{% set values = { \"WATER_COLD\":0, \"WATER_HOT\":1,  \"ELECTRO\":2, \"GAS\":3, \"HEAT\":4, \"PORTABLE_WATER\":5, \"OTHER\":6} %}  {{ values[value] if value in values.keys() else 6 }}",
         String cmd_tpl = F("{% set values = { \"WATER_COLD\":0, \"WATER_HOT\":1, \"ELECTRO\":2, \"GAS\":3, \"HEAT_GCAL\":4, \"PORTABLE_WATER\":5, \"OTHER\":6, \"HEAT_KWT\":7} %} {{ values[value] if value in values.keys() else 7 }}");
         entity[F("cmd_tpl")] = cmd_tpl;
 
@@ -282,7 +280,7 @@ String build_entity_discovery(const char *mqtt_topic,
 
     if (strcmp(entity_type, "select") == 0 && strcmp(advanced_conf, "ctype") == 0)
     {
-        // https://www.home-assistant.io/integrations/number.mqtt
+        // https://www.home-assistant.io/integrations/select.mqtt
         String command_topic = String(mqtt_topic) + F("/") + entity_id + F("/set");
         entity[F("cmd_t")] = command_topic; // command_topic
 
@@ -304,7 +302,6 @@ String build_entity_discovery(const char *mqtt_topic,
 
         entity[F("val_tpl")] = value_template;
 
-        //"command_template": "{% set values = { \"WATER_COLD\":0, \"WATER_HOT\":1,  \"ELECTRO\":2, \"GAS\":3, \"HEAT\":4, \"PORTABLE_WATER\":5, \"OTHER\":6} %}  {{ values[value] if value in values.keys() else 6 }}",
         String cmd_tpl = F("{% set values = { \"MECHANIC\":0, \"ELECTRONIC\":2, \"LEAKAGE\":5, \"SIGNAL_NC\":6, \"NOT_USED\":255} %} {{ values[value] if value in values.keys() else 255 }}");
         entity[F("cmd_tpl")] = cmd_tpl;
 

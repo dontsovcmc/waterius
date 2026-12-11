@@ -37,8 +37,7 @@ async def networks():
 async def save_connect(form_data: ConnectModel = Depends(), wizard: bool | None = False):
     """
     Инициирует подключение ESP к Wi-Fi роутеру.
-    Успешное подключение: /setup_cold_welcome.html
-    Ошибка подключения: /wifi_settings.html#параметры_подключения
+    В ответе redirect на /api/start_connect, а оттуда - на /wifi_connect.html
     :param form_data:
     :return:
     """
@@ -155,8 +154,8 @@ async def status(input: int):
     :return: JSON
         state: 0 - не подключен, 1 - подключен
         factor: множитель
-        delta: количество импульсов пришедших с момента настройки
-        error: если есть ошибка связи с МК (имитация: /attiny_link)
+        impulses: количество импульсов пришедших с момента настройки
+        error: если есть ошибка связи с МК (имитация: /debug/attiny_error)
     """
     global attiny_link_error
     error_str = "" if not attiny_link_error else "Ошибка связи с МК"

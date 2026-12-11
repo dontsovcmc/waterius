@@ -94,8 +94,8 @@ TEST(SetupProblems, NonDecimalFactorPairIgnored)
 
 TEST(SetupProblems, RatioBelowThreshold)
 {
-    // 3000 л против 800 л: вчетверо - обычная квартира, горячей воды
-    // всегда уходит меньше
+    // 3000 л против 800 л: вчетверо - обычный разлёт холодной и горячей
+    // воды в квартире
     Settings sett = two_water_counters(10, 1);
     SetupProblems problems = check_setup(sett, counting(300, 800));
 
