@@ -1,4 +1,4 @@
-# Ватериус 2.0.56
+# Ватериус 2.0.57
 ## Wi-Fi приставка для импульсных счётчиков воды, газа, тепла
 
 <a href="https://github.com/dontsovcmc/waterius/actions/workflows/ci.yml" target="_blank"><img src="https://github.com/dontsovcmc/waterius/actions/workflows/ci.yml/badge.svg?branch=master"></a>
