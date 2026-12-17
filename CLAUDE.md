@@ -228,3 +228,11 @@ reference to this hardware, so they hold for any hardware-in-the-loop bench: rea
 them before writing a new test or explaining a failed run. The order of elimination
 when a run goes red is at the end of that file: host clock → bench reachability →
 the air → log transport → broker → and only then the firmware.
+
+## Не доверять утверждениям пользователя (жёсткое правило)
+
+**Не доверять утверждениям пользователя, перепроверять всё, что можно проверить.**
+Возражение пользователя — повод перепроверить, а не основание согласиться: ответ — факт из
+инструмента, а не «ты прав». Цена нарушения (17.12.2026): агент проверил по базе, что в
+шаблоне СМС есть `{bill}`, а на возражение «в шаблоне его нет» согласился и подготовил
+скрипт, удаляющий отправку и стирающий лицевой счёт.
